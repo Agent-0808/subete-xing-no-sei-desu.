@@ -61,6 +61,11 @@ function applyHumanVisibility(stage: HTMLElement, settings: Settings): void {
   else delete stage.dataset.showHuman;
 }
 
+function applyPosColoring(stage: HTMLElement, settings: Settings): void {
+  if (settings.posColoring) stage.dataset.posColoring = "on";
+  else delete stage.dataset.posColoring;
+}
+
 function saveErrorKey(code: SaveErrorCode): MessageKey {
   switch (code) {
     case "cryptoUnavailable":
@@ -133,6 +138,7 @@ async function main(): Promise<void> {
   stage.setCrossDuration(settings.crossDurationSec);
   applyOriginalVisibility(stageRoot, settings);
   applyHumanVisibility(stageRoot, settings);
+  applyPosColoring(stageRoot, settings);
   stage.setTimeline(timeline);
   let saveDict: SaveDict | null = loadStoredDict();
   stage.setDictionary(saveDict);
@@ -177,6 +183,9 @@ async function main(): Promise<void> {
         if (changed === "human" || changed === "reset") {
           applyHumanVisibility(stageRoot, settings);
           stage.refreshLayout();
+        }
+        if (changed === "posColoring" || changed === "reset") {
+          applyPosColoring(stageRoot, settings);
         }
         if (changed === "theme" || changed === "reset") {
           applyTheme(settings.themePresetId, settings.customBackground, settings.customForeground);

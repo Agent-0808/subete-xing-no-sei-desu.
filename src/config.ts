@@ -46,6 +46,8 @@ export interface AppConfig {
     storageKey: string;
     defaultShowOriginal: boolean;
     defaultShowHuman: boolean;
+    /** 按词性给外星字着色，默认关闭 */
+    defaultPosColoring: boolean;
     /** 鼠标靠近画面顶部该像素范围内时重新显示顶部控制条 */
     toolbarRevealEdgePx: number;
     /** 鼠标离开顶部控制条后延迟收起的毫秒数 */
@@ -108,6 +110,7 @@ export const CONFIG: AppConfig = {
     storageKey: "subeana.settings.v4",
     defaultShowOriginal: true,
     defaultShowHuman: true,
+    defaultPosColoring: false,
     toolbarRevealEdgePx: 64,
     toolbarHideDelayMs: 300,
     touchRevealEdgePx: 72,

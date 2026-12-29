@@ -45,6 +45,7 @@ const zh = {
   saveErrorEmpty: "存档中没有可用的译文",
   saveErrorCrypto: "当前环境无法解密存档（需要 HTTPS 或 localhost）",
   labelShowHuman: "显示玩家译文",
+  labelPosColoring: "词性高亮",
   labelWeight: "字重",
   labelLanguage: "界面语言",
   labelSong: ".",
@@ -95,6 +96,9 @@ const zh = {
     "读取游戏存档（alienmessageN.sav）中的词典，在外星字下方显示玩家自己填写的译文；可点击按钮选择文件，也可把 .sav 拖到本区域。文件只在本机浏览器中解析，不会上传。\n存档目录：{path}",
   descTitleShowHuman: "显示玩家译文",
   descShowHuman: "在外星字下方显示导入存档中的人类译文；默认开启。",
+  descTitlePosColoring: "词性高亮",
+  descPosColoring:
+    "按词性给外星字着色（名词、动词、形容词、连接词、数词、变化词），并随背景明暗自动切换亮底/暗底配色；默认关闭。",
   descTitleWeight: "字重",
   descWeight: "字体可变字重，范围 100–900。",
   descTitleLanguage: "界面语言",
@@ -158,6 +162,7 @@ const en: Record<MessageKey, string> = {
   saveErrorEmpty: "The save contains no usable translations",
   saveErrorCrypto: "Cannot decrypt saves in this environment (HTTPS or localhost required)",
   labelShowHuman: "Show player translations",
+  labelPosColoring: "Syntax Tint",
   labelWeight: "Font weight",
   labelLanguage: "Interface language",
   labelSong: ".",
@@ -212,6 +217,9 @@ const en: Record<MessageKey, string> = {
   descTitleShowHuman: "Show player translations",
   descShowHuman:
     "Show human translations from the imported save under the alien glyphs; enabled by default.",
+  descTitlePosColoring: "Syntax Tint",
+  descPosColoring:
+    "Color alien glyphs by part of speech (noun, verb, adjective, linkword, num, changeword) using the same palette as the SyntaxTint mod, switching automatically between light and dark palettes based on the background; off by default.",
   descTitleWeight: "Font weight",
   descWeight: "Variable font weight, from 100 to 900.",
   descTitleLanguage: "Interface language",
@@ -274,6 +282,7 @@ const ja: Record<MessageKey, string> = {
   saveErrorEmpty: "セーブデータに表示できる訳がありません",
   saveErrorCrypto: "この環境ではセーブデータを復号できません（HTTPS または localhost が必要です）",
   labelShowHuman: "プレイヤー訳を表示",
+  labelPosColoring: "品詞ハイライト",
   labelWeight: "文字の太さ",
   labelLanguage: "表示言語",
   labelSong: ".",
@@ -327,6 +336,9 @@ const ja: Record<MessageKey, string> = {
   descTitleShowHuman: "プレイヤー訳を表示",
   descShowHuman:
     "読み込んだセーブデータの人間の訳を外興語グリフの下に表示します（既定で有効）。",
+  descTitlePosColoring: "品詞ハイライト",
+  descPosColoring:
+    "品詞（名詞・動詞・形容詞・接続詞・数詞・変化詞）ごとに外興語グリフを着色します。背景の明暗に応じて明るい背景用／暗い背景用の配色を自動で切り替えます（既定で無効）。",
   descTitleWeight: "文字の太さ",
   descWeight: "可変フォントの太さ（100–900）です。",
   descTitleLanguage: "表示言語",

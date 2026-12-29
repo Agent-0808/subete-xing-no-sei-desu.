@@ -13,6 +13,7 @@ export type SettingsChangeKind =
   | "font"
   | "original"
   | "human"
+  | "posColoring"
   | "theme"
   | "volume"
   | "locale"
@@ -66,6 +67,7 @@ export class Ui {
   private readonly originalScaleVal = $<HTMLOutputElement>("original-scale-val");
   private readonly showOriginal = $<HTMLInputElement>("show-original");
   private readonly showHuman = $<HTMLInputElement>("show-human");
+  private readonly posColoring = $<HTMLInputElement>("pos-coloring");
   private readonly saveGroup = $<HTMLElement>("save-group");
   private readonly saveImportBtn = $<HTMLButtonElement>("save-import-btn");
   private readonly saveFile = $<HTMLInputElement>("save-file");
@@ -219,6 +221,11 @@ export class Ui {
     this.showHuman.addEventListener("change", () => {
       this.settings = { ...this.settings, showHuman: this.showHuman.checked };
       this.callbacks.onSettingsChange(this.settings, "human");
+    });
+
+    this.posColoring.addEventListener("change", () => {
+      this.settings = { ...this.settings, posColoring: this.posColoring.checked };
+      this.callbacks.onSettingsChange(this.settings, "posColoring");
     });
 
     this.saveImportBtn.addEventListener("click", () => this.saveFile.click());
@@ -522,6 +529,7 @@ export class Ui {
     this.originalScaleVal.textContent = `${this.settings.originalScale.toFixed(2)}×`;
     this.showOriginal.checked = this.settings.showOriginal;
     this.showHuman.checked = this.settings.showHuman;
+    this.posColoring.checked = this.settings.posColoring;
     this.weight.value = String(this.settings.fontWeight);
     this.weightVal.textContent = String(this.settings.fontWeight);
     this.localeSelect.value = this.settings.locale;

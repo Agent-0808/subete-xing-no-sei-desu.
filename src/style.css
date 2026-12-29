@@ -91,7 +91,7 @@ body {
   line-height: 1.15;
 }
 
-/* 未来按词性着色时给 #stage 加 data-pos-coloring="on" 即可启用 */
+/* 设置中开启词性高亮时给 #stage 加 data-pos-coloring="on" 启用 */
 #stage[data-pos-coloring="on"] .token[data-pos="noun"] .glyph {
   color: var(--pos-noun);
 }

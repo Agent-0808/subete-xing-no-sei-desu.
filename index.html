@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
     <title>全て兴の所為です。</title>
+    <!-- 网站图标 -->
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <!-- iOS 添加到主屏幕时使用的图标 -->
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   </head>
   <body>
     <div id="app">
@@ -159,6 +163,18 @@
                   <span class="setting-label alien-label">word color</span>
                   <div class="setting-control theme-control">
                     <div id="theme-chips" class="theme-chips" role="radiogroup"></div>
+                  </div>
+                </div>
+                <div
+                  class="setting-row"
+                  data-desc="descPosColoring"
+                  data-desc-title="descTitlePosColoring"
+                >
+                  <label class="setting-label" for="pos-coloring" data-i18n="labelPosColoring"
+                    >词性高亮</label
+                  >
+                  <div class="setting-control">
+                    <input id="pos-coloring" type="checkbox" class="switch-check" />
                   </div>
                 </div>
                 <div class="setting-row" data-desc="descBg" data-desc-title="descTitleBg">

@@ -9,6 +9,7 @@ export interface Settings {
   originalScale: number;
   showOriginal: boolean;
   showHuman: boolean;
+  posColoring: boolean;
   themePresetId: string;
   customBackground: string;
   customForeground: string;
@@ -24,6 +25,7 @@ export function defaultSettings(): Settings {
     originalScale: CONFIG.font.defaultOriginalScale,
     showOriginal: CONFIG.ui.defaultShowOriginal,
     showHuman: CONFIG.ui.defaultShowHuman,
+    posColoring: CONFIG.ui.defaultPosColoring,
     themePresetId: CONFIG.theme.defaultPresetId,
     customBackground: "#000000",
     customForeground: "#ffe6b3",
@@ -57,6 +59,7 @@ function sanitize(raw: Partial<Settings> | null): Settings {
         : defaults.originalScale,
     showOriginal: typeof raw.showOriginal === "boolean" ? raw.showOriginal : defaults.showOriginal,
     showHuman: typeof raw.showHuman === "boolean" ? raw.showHuman : defaults.showHuman,
+    posColoring: typeof raw.posColoring === "boolean" ? raw.posColoring : defaults.posColoring,
     themePresetId:
       typeof raw.themePresetId === "string" && presetIds.has(raw.themePresetId)
         ? raw.themePresetId
