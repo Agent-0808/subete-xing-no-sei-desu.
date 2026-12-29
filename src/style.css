@@ -1,0 +1,253 @@
+:root {
+  --bg: #000000;
+  --fg: #ffe6b3;
+  --font-scale: 1;
+  --font-weight: 700;
+  --human-space: 0.55em;
+  --human-size: 0.3em;
+  --original-size: 0.3em;
+  --ui-font: "HarmonyOS Sans SC", "Source Han Sans SC", "Microsoft YaHei", "PingFang SC",
+    system-ui, sans-serif;
+  /* 词性颜色变量：当前默认不启用，供后续按词性着色 */
+  --pos-noun: #60a5fa;
+  --pos-verb: #fb7185;
+  --pos-adj: #4ade80;
+  --pos-linkword: #c084fc;
+  --pos-num: #22d3ee;
+  --pos-changeword: #fbbf24;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+body {
+  font-family: var(--ui-font);
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+#stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding-bottom: var(--human-space);
+  color: var(--fg);
+  font-size: calc(min(7.4vh, 8.2vw) * var(--font-scale));
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.line.visible {
+  visibility: visible;
+}
+
+.token {
+  position: relative;
+  display: inline-block;
+  width: 1em;
+  vertical-align: top;
+  text-align: center;
+}
+
+.glyph {
+  display: inline-block;
+  font-family: "Xingyu", var(--ui-font);
+  font-weight: var(--font-weight);
+  font-feature-settings:
+    "ss01" 1,
+    "ss02" 1;
+  line-height: 1.15;
+}
+
+/* 未来按词性着色时给 #stage 加 data-pos-coloring="on" 即可启用 */
+#stage[data-pos-coloring="on"] .token[data-pos="noun"] .glyph {
+  color: var(--pos-noun);
+}
+#stage[data-pos-coloring="on"] .token[data-pos="verb"] .glyph {
+  color: var(--pos-verb);
+}
+#stage[data-pos-coloring="on"] .token[data-pos="adj"] .glyph {
+  color: var(--pos-adj);
+}
+#stage[data-pos-coloring="on"] .token[data-pos="linkword"] .glyph {
+  color: var(--pos-linkword);
+}
+#stage[data-pos-coloring="on"] .token[data-pos="num"] .glyph {
+  color: var(--pos-num);
+}
+#stage[data-pos-coloring="on"] .token[data-pos="changeword"] .glyph {
+  color: var(--pos-changeword);
+}
+
+/* 预留给未来玩家存档译文：外星字正下方居中显示 */
+.human {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translate(-50%, 0.18em);
+  color: var(--fg);
+  font-family: var(--ui-font);
+  font-size: var(--human-size);
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.human:empty {
+  display: none;
+}
+
+/* 预留给未来显示日文原文：位于人类译文下方，默认隐藏但占位，避免与 .human 冲突 */
+.original {
+  display: block;
+  min-height: 1.25em;
+  margin-top: 0.15em;
+  color: var(--fg);
+  font-family: var(--ui-font);
+  font-size: var(--original-size);
+  font-weight: 400;
+  line-height: 1.25;
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#stage[data-show-original="on"] .original {
+  visibility: visible;
+}
+
+#toolbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(14, 14, 16, 0.82);
+  backdrop-filter: blur(8px);
+  color: #ececec;
+  font-size: 12px;
+  user-select: none;
+}
+
+.toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.btn {
+  padding: 4px 10px;
+  border: 1px solid #4a4a4a;
+  border-radius: 6px;
+  background: #2a2a2a;
+  color: #f0f0f0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: #3a3a3a;
+}
+
+.btn.primary {
+  min-width: 56px;
+  border-color: #ffffff;
+  background: #f0f0f0;
+  color: #111111;
+  font-weight: 600;
+}
+
+.btn.primary:hover {
+  background: #ffffff;
+}
+
+.mono {
+  min-width: 96px;
+  font-variant-numeric: tabular-nums;
+}
+
+#seek {
+  flex: 1;
+  min-width: 160px;
+  accent-color: #f0f0f0;
+}
+
+.field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.field input[type="range"] {
+  width: 96px;
+  accent-color: #f0f0f0;
+}
+
+.field output {
+  min-width: 40px;
+  color: #cfcfcf;
+  font-variant-numeric: tabular-nums;
+}
+
+.field select {
+  padding: 2px 6px;
+  border: 1px solid #4a4a4a;
+  border-radius: 5px;
+  background: #1f1f1f;
+  color: #f0f0f0;
+  font: inherit;
+}
+
+.field input[type="color"] {
+  width: 30px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #4a4a4a;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.status {
+  color: #ffd166;
+  line-height: 1.4;
+}
+
+.status:empty {
+  display: none;
+}

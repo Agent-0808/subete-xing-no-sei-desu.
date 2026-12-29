@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>全て兴の所為です。</title>
+  </head>
+  <body>
+    <div id="app">
+      <header id="toolbar" aria-label="播放设置">
+        <div class="toolbar-row">
+          <button id="play-btn" type="button" class="btn primary">播放</button>
+          <span id="time-label" class="mono">0:00 / 0:00</span>
+          <input id="seek" type="range" min="0" max="0" step="0.01" value="0" aria-label="播放进度" />
+        </div>
+        <div class="toolbar-row">
+          <label class="field" title="每句从底部进入滚动到顶部离开所需的时间">
+            <span>跨屏</span>
+            <input id="speed" type="range" />
+            <output id="speed-val"></output>
+          </label>
+          <label class="field" title="外星字字号倍率">
+            <span>字号</span>
+            <input id="font-scale" type="range" />
+            <output id="font-scale-val"></output>
+          </label>
+          <label class="field" title="字体可变字重 100–900">
+            <span>字重</span>
+            <input id="weight" type="range" />
+            <output id="weight-val"></output>
+          </label>
+        </div>
+        <div class="toolbar-row">
+          <label class="field">
+            <span>主题</span>
+            <select id="theme-select"></select>
+          </label>
+          <label class="field" title="背景色">
+            <span>背景</span>
+            <input id="bg-color" type="color" />
+          </label>
+          <label class="field" title="文字颜色">
+            <span>文字</span>
+            <input id="fg-color" type="color" />
+          </label>
+          <button id="fullscreen-btn" type="button" class="btn">全屏</button>
+        </div>
+        <div id="status" class="status" role="status"></div>
+      </header>
+      <main id="stage" aria-label="歌词舞台"></main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
