@@ -86,11 +86,10 @@ async function main(): Promise<void> {
   applyFontSettings(settings);
   applyTheme(settings.themePresetId, settings.customBackground, settings.customForeground);
 
-  try {
-    await loadFontFace(FONT_FACES[0]);
-  } catch {
-    statusWarnings.push({ key: "warnFontFailed" });
-  }
+  // 音频最优先：先同步发起加载，再处理歌词与字体
+  const player = new Player(CONFIG.audioSrc);
+  player.setVolume(settings.volume);
+  const audioReadyPromise = player.init(0);
 
   const timeline = buildTimeline(lyrics, await fetchLrc());
   statusWarnings.push(...timeline.warnings.map(toStatusWarning));
@@ -109,12 +108,11 @@ async function main(): Promise<void> {
   stage.setTimeline(timeline);
   stage.renderAt(0);
 
-  const player = new Player(CONFIG.audioSrc);
-  player.setVolume(settings.volume);
   const fallbackDuration = Math.max(
     CONFIG.timeline.fallbackLineIntervalSec,
     ...timeline.lines.map((line) => line.startSec + CONFIG.scroll.maxCrossDurationSec + 1),
   );
+  player.setFallbackDuration(fallbackDuration);
 
   function updateStatus(): void {
     ui.setStatus(
@@ -165,22 +163,6 @@ async function main(): Promise<void> {
     settings,
   );
 
-  const reportSecondaryFontFailure = (): void => {
-    if (statusWarnings.some((warning) => warning.key === "warnFontFailed")) return;
-    statusWarnings.push({ key: "warnFontFailed" });
-    updateStatus();
-  };
-
-  // 日文原词字体体积较大，异步加载，避免阻塞首屏；加载完成后重新测量行高
-  for (const spec of FONT_FACES.slice(1)) {
-    void loadFontFace(spec)
-      .then(() => {
-        stage.refreshLayout();
-        renderNow();
-      })
-      .catch(reportSecondaryFontFailure);
-  }
-
   function renderNow(): void {
     const time = player.currentTime;
     stage.renderAt(time);
@@ -202,14 +184,31 @@ async function main(): Promise<void> {
     }
   }
 
-  const audioReady = await player.init(fallbackDuration);
+  const audioReady = await audioReadyPromise;
   if (!audioReady) {
     statusWarnings.push({ key: "warnAudioMissing", params: { src: CONFIG.audioSrc } });
   }
   updateStatus();
 
+  // 字体不是必需资源：等音频就绪后按 Xingyu → 日文字体顺序异步加载，不阻塞首屏
+  void (async () => {
+    for (const spec of FONT_FACES) {
+      try {
+        await loadFontFace(spec);
+        stage.refreshLayout();
+        renderNow();
+      } catch {
+        if (!statusWarnings.some((warning) => warning.key === "warnFontFailed")) {
+          statusWarnings.push({ key: "warnFontFailed" });
+          updateStatus();
+        }
+      }
+    }
+  })();
+
   document.addEventListener("fullscreenchange", () => ui.setFullscreen(Boolean(document.fullscreenElement)));
-  stageRoot.addEventListener("click", () => {
+  stageRoot.addEventListener("click", (event) => {
+    if (ui.handleStageTap(event.clientY)) return;
     void player.toggle().catch(() => {});
   });
   window.addEventListener("keydown", (event) => {

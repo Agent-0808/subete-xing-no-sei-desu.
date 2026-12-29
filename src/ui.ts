@@ -82,6 +82,9 @@ export class Ui {
   private activeDescTitle: MessageKey = "descTitleIntro";
   private activeDesc: MessageKey = "descIntro";
   private toolbarHideTimer: number | undefined;
+  private touchMode = false;
+  private touchShow?: () => void;
+  private touchAutoHide?: () => void;
 
   constructor(callbacks: UiCallbacks, settings: Settings) {
     this.callbacks = callbacks;
@@ -278,7 +281,7 @@ export class Ui {
     this.toolbarHideTimer = undefined;
   }
 
-  /** 鼠标离开顶部控制条时收起隐藏，靠近画面顶部或重新移入时显示 */
+  /** 鼠标离开顶部控制条时收起隐藏，靠近画面顶部或重新移入时显示；触屏点击顶部热区唤起，播放中无操作自动收起 */
   private setupToolbarAutoHide(): void {
     const toolbar = this.toolbar;
     let interacting = false;
@@ -288,26 +291,59 @@ export class Ui {
       this.clearToolbarHideTimer();
       toolbar.classList.remove("auto-hidden");
     };
-    const updateVisibility = (): void => {
-      if (toolbar.hidden) return;
-      const revealEdge = Math.max(CONFIG.ui.toolbarRevealEdgePx, toolbar.offsetHeight);
-      if (interacting || lastPointerY <= revealEdge || toolbar.matches(":hover")) {
-        show();
-        return;
-      }
+    const scheduleHide = (delayMs: number, canHide: () => boolean): void => {
       if (this.toolbarHideTimer !== undefined) return;
       this.toolbarHideTimer = window.setTimeout(() => {
         this.toolbarHideTimer = undefined;
-        if (interacting || toolbar.matches(":hover")) return;
-        const edge = Math.max(CONFIG.ui.toolbarRevealEdgePx, toolbar.offsetHeight);
-        if (lastPointerY > edge) toolbar.classList.add("auto-hidden");
-      }, CONFIG.ui.toolbarHideDelayMs);
+        if (canHide()) toolbar.classList.add("auto-hidden");
+      }, delayMs);
+    };
+    const revealEdge = (): number =>
+      Math.max(
+        this.touchMode ? CONFIG.ui.touchRevealEdgePx : CONFIG.ui.toolbarRevealEdgePx,
+        toolbar.offsetHeight,
+      );
+    const scheduleTouchHide = (): void => {
+      if (!this.touchMode || interacting || !this.playingState) return;
+      scheduleHide(
+        CONFIG.ui.touchAutoHideDelayMs,
+        () => this.touchMode && this.playingState && !interacting,
+      );
+    };
+    const updateVisibility = (): void => {
+      if (toolbar.hidden) return;
+      if (this.touchMode) {
+        if (interacting) show();
+        else scheduleTouchHide();
+        return;
+      }
+      if (interacting || lastPointerY <= revealEdge() || toolbar.matches(":hover")) {
+        show();
+        return;
+      }
+      scheduleHide(CONFIG.ui.toolbarHideDelayMs, () => {
+        if (this.touchMode || interacting || toolbar.matches(":hover")) return false;
+        return lastPointerY > revealEdge();
+      });
     };
 
+    this.touchShow = (): void => {
+      show();
+      scheduleTouchHide();
+    };
+    this.touchAutoHide = scheduleTouchHide;
+
     window.addEventListener("pointermove", (event) => {
-      if (event.pointerType === "touch") return;
+      if (event.pointerType === "touch") {
+        this.touchMode = true;
+        return;
+      }
+      this.touchMode = false;
       lastPointerY = event.clientY;
       updateVisibility();
+    });
+    window.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "touch") this.touchMode = true;
     });
     toolbar.addEventListener("pointerleave", (event) => {
       if (event.pointerType === "touch" || interacting) return;
@@ -316,6 +352,7 @@ export class Ui {
     });
     toolbar.addEventListener("pointerdown", () => {
       interacting = true;
+      show();
     });
     const endInteraction = (): void => {
       interacting = false;
@@ -330,9 +367,19 @@ export class Ui {
     });
   }
 
+  /** 触屏点击顶部热区且控制条隐藏时，只唤起控制条；返回 true 表示已消费该次点击 */
+  handleStageTap(clientY: number): boolean {
+    if (!this.touchMode || !this.toolbar.classList.contains("auto-hidden")) return false;
+    const edge = Math.max(CONFIG.ui.touchRevealEdgePx, this.toolbar.offsetHeight);
+    if (clientY > edge) return false;
+    this.touchShow?.();
+    return true;
+  }
+
   revealToolbar(): void {
     this.clearToolbarHideTimer();
     this.toolbar.classList.remove("auto-hidden");
+    this.touchAutoHide?.();
   }
 
   private renderDesc(): void {
@@ -429,9 +476,14 @@ export class Ui {
   }
 
   updatePlayState(playing: boolean, ended: boolean): void {
+    const wasPlaying = this.playingState;
     this.playingState = playing;
     this.endedState = ended;
     this.refreshPlayButton();
+    if (this.touchMode && playing !== wasPlaying) {
+      if (playing) this.touchAutoHide?.();
+      else this.touchShow?.();
+    }
   }
 
   updateTime(currentSec: number, durationSec: number): void {

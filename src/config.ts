@@ -47,6 +47,10 @@ export interface AppConfig {
     toolbarRevealEdgePx: number;
     /** 鼠标离开顶部控制条后延迟收起的毫秒数 */
     toolbarHideDelayMs: number;
+    /** 触屏设备点击顶部该像素范围内可唤起控制条 */
+    touchRevealEdgePx: number;
+    /** 触屏播放中控制条无操作自动收起的毫秒数 */
+    touchAutoHideDelayMs: number;
   };
 }
 
@@ -90,5 +94,7 @@ export const CONFIG: AppConfig = {
     defaultShowOriginal: true,
     toolbarRevealEdgePx: 64,
     toolbarHideDelayMs: 300,
+    touchRevealEdgePx: 72,
+    touchAutoHideDelayMs: 3000,
   },
 };

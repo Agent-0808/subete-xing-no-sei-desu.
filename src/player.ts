@@ -58,6 +58,10 @@ export class Player {
     return ready;
   }
 
+  setFallbackDuration(sec: number): void {
+    this.fallbackDurationSec = Math.max(0, sec);
+  }
+
   get usingAudio(): boolean {
     return this.audioReady;
   }
