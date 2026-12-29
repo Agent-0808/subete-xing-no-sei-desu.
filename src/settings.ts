@@ -8,6 +8,7 @@ export interface Settings {
   fontWeight: number;
   originalScale: number;
   showOriginal: boolean;
+  showHuman: boolean;
   themePresetId: string;
   customBackground: string;
   customForeground: string;
@@ -22,6 +23,7 @@ export function defaultSettings(): Settings {
     fontWeight: CONFIG.font.defaultWeight,
     originalScale: CONFIG.font.defaultOriginalScale,
     showOriginal: CONFIG.ui.defaultShowOriginal,
+    showHuman: CONFIG.ui.defaultShowHuman,
     themePresetId: CONFIG.theme.defaultPresetId,
     customBackground: "#000000",
     customForeground: "#ffe6b3",
@@ -54,6 +56,7 @@ function sanitize(raw: Partial<Settings> | null): Settings {
         ? clamp(raw.originalScale, CONFIG.font.minOriginalScale, CONFIG.font.maxOriginalScale)
         : defaults.originalScale,
     showOriginal: typeof raw.showOriginal === "boolean" ? raw.showOriginal : defaults.showOriginal,
+    showHuman: typeof raw.showHuman === "boolean" ? raw.showHuman : defaults.showHuman,
     themePresetId:
       typeof raw.themePresetId === "string" && presetIds.has(raw.themePresetId)
         ? raw.themePresetId

@@ -4,8 +4,8 @@
   --font-scale: 1;
   --font-weight: 700;
   --human-space: 0.55em;
-  --human-size: 0.3em;
-  --original-size: 0.5em;
+  --human-scale: 0.3;
+  --original-scale: 0.66;
   --ui-font: "HarmonyOS Sans SC", "Source Han Sans SC", "Microsoft YaHei", "PingFang SC",
     system-ui, sans-serif;
   --original-font: "GenZenGothic", var(--ui-font);
@@ -111,22 +111,39 @@ body {
   color: var(--pos-changeword);
 }
 
-/* 预留给未来玩家存档译文：外星字正下方居中显示 */
+/* 玩家存档译文：对应游戏里 1em × 0.5em 的文本框，位于外星字正下方，水平与垂直都居中 */
 .human {
+  --human-font-scale: var(--human-scale);
   position: absolute;
-  top: 100%;
+  /* 外星字 em 框底部：token 高 1.15em，减去半行距 0.075em */
+  top: calc(100% - 0.075em / var(--human-font-scale));
   left: 50%;
-  transform: translate(-50%, 0.18em);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 宽高按父级（外星字）字号计算：宽 1em，高 0.5em */
+  width: calc(1em / var(--human-font-scale));
+  height: calc(0.5em / var(--human-font-scale));
   color: var(--fg);
   font-family: var(--ui-font);
-  font-size: var(--human-size);
+  font-size: calc(var(--human-font-scale) * 1em);
   font-weight: 400;
   line-height: 1.2;
-  white-space: nowrap;
+  text-align: center;
+  white-space: pre;
   pointer-events: none;
 }
 
 .human:empty {
+  display: none;
+}
+
+.human.missing {
+  opacity: 0.5;
+}
+
+#stage:not([data-show-human="on"]) .human {
   display: none;
 }
 
@@ -137,7 +154,7 @@ body {
   margin-top: 0.15em;
   color: var(--fg);
   font-family: var(--original-font);
-  font-size: var(--original-size);
+  font-size: calc(var(--original-scale) * 1em);
   font-weight: 400;
   line-height: 1.25;
   white-space: nowrap;
@@ -146,6 +163,16 @@ body {
 
 #stage:not([data-show-original="on"]) .original {
   visibility: hidden;
+}
+
+/* 显示玩家译文时把原歌词下移一个译文行高，并收掉行底预留，保持行总高度基本不变 */
+#stage[data-human="on"][data-show-human="on"] .line {
+  padding-bottom: 0;
+}
+
+#stage[data-human="on"][data-show-human="on"] .original {
+  /* 译文框底边在 token 底部下方 0.425em（1.075em + 0.5em - 1.15em），再留 0.1em 间距 */
+  margin-top: calc((0.425 + 0.1) / var(--original-scale) * 1em);
 }
 
 /* ===== 顶部控制条 ===== */
@@ -220,6 +247,15 @@ body {
 
 .btn:hover {
   background: color-mix(in srgb, var(--fg) 20%, transparent);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btn:disabled:hover {
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
 }
 
 .btn.primary {
@@ -365,6 +401,8 @@ body {
   margin: 0;
   font-size: 15px;
   line-height: 1.8;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
   opacity: 0.9;
 }
 
@@ -455,6 +493,22 @@ body {
   height: 16px;
   accent-color: var(--fg);
   cursor: pointer;
+}
+
+.save-status {
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+.save-status.error {
+  color: color-mix(in srgb, var(--fg) 70%, #e53935);
+  opacity: 1;
+}
+
+.save-dropzone.drag-over {
+  outline: 1px dashed var(--fg);
+  outline-offset: 6px;
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
 }
 
 .link {

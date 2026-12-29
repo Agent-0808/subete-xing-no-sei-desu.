@@ -12,6 +12,7 @@ export type SettingsChangeKind =
   | "scroll"
   | "font"
   | "original"
+  | "human"
   | "theme"
   | "volume"
   | "locale"
@@ -22,6 +23,8 @@ export interface UiCallbacks {
   onSeek: (timeSec: number) => void;
   onSettingsChange: (settings: Settings, changed: SettingsChangeKind) => void;
   onToggleFullscreen: () => void;
+  onImportSave: (file: File) => void;
+  onClearSave: () => void;
 }
 
 function $<T extends HTMLElement>(id: string): T {
@@ -62,6 +65,12 @@ export class Ui {
   private readonly originalScale = $<HTMLInputElement>("original-scale");
   private readonly originalScaleVal = $<HTMLOutputElement>("original-scale-val");
   private readonly showOriginal = $<HTMLInputElement>("show-original");
+  private readonly showHuman = $<HTMLInputElement>("show-human");
+  private readonly saveGroup = $<HTMLElement>("save-group");
+  private readonly saveImportBtn = $<HTMLButtonElement>("save-import-btn");
+  private readonly saveFile = $<HTMLInputElement>("save-file");
+  private readonly saveClearBtn = $<HTMLButtonElement>("save-clear-btn");
+  private readonly saveStatus = $<HTMLSpanElement>("save-status");
   private readonly weight = $<HTMLInputElement>("weight");
   private readonly weightVal = $<HTMLOutputElement>("weight-val");
   private readonly themeChips = $<HTMLDivElement>("theme-chips");
@@ -81,6 +90,9 @@ export class Ui {
   private fullscreenActive = false;
   private activeDescTitle: MessageKey = "descTitleIntro";
   private activeDesc: MessageKey = "descIntro";
+  private saveStatusKey: MessageKey = "saveNone";
+  private saveStatusParams: Record<string, string | number> | undefined;
+  private saveStatusError = false;
   private toolbarHideTimer: number | undefined;
   private touchMode = false;
   private touchShow?: () => void;
@@ -121,6 +133,8 @@ export class Ui {
     this.weight.min = String(CONFIG.font.minWeight);
     this.weight.max = String(CONFIG.font.maxWeight);
     this.weight.step = String(CONFIG.font.weightStep);
+
+    this.saveFile.accept = CONFIG.save.accept;
   }
 
   private rebuildThemeOptions(): void {
@@ -200,6 +214,44 @@ export class Ui {
     this.showOriginal.addEventListener("change", () => {
       this.settings = { ...this.settings, showOriginal: this.showOriginal.checked };
       this.callbacks.onSettingsChange(this.settings, "original");
+    });
+
+    this.showHuman.addEventListener("change", () => {
+      this.settings = { ...this.settings, showHuman: this.showHuman.checked };
+      this.callbacks.onSettingsChange(this.settings, "human");
+    });
+
+    this.saveImportBtn.addEventListener("click", () => this.saveFile.click());
+    this.saveFile.addEventListener("change", () => {
+      const file = this.saveFile.files?.[0];
+      this.saveFile.value = "";
+      if (file) this.callbacks.onImportSave(file);
+    });
+    this.saveClearBtn.addEventListener("click", () => this.callbacks.onClearSave());
+
+    // 存档区域支持拖入文件导入；页面其他位置只阻止浏览器直接打开拖入的文件
+    this.saveGroup.addEventListener("dragover", (event) => {
+      if (!event.dataTransfer?.types.includes("Files")) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+      this.saveGroup.classList.add("drag-over");
+    });
+    this.saveGroup.addEventListener("dragleave", (event) => {
+      const next = event.relatedTarget as Node | null;
+      if (!next || !this.saveGroup.contains(next)) this.saveGroup.classList.remove("drag-over");
+    });
+    this.saveGroup.addEventListener("drop", (event) => {
+      if (!event.dataTransfer?.types.includes("Files")) return;
+      event.preventDefault();
+      this.saveGroup.classList.remove("drag-over");
+      const file = event.dataTransfer.files?.[0];
+      if (file) this.callbacks.onImportSave(file);
+    });
+    window.addEventListener("dragover", (event) => {
+      if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
+    });
+    window.addEventListener("drop", (event) => {
+      if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
     });
 
     this.weight.addEventListener("input", () => {
@@ -384,7 +436,9 @@ export class Ui {
 
   private renderDesc(): void {
     this.settingsDescTitle.textContent = this.ts(this.activeDescTitle);
-    this.settingsDescText.textContent = this.ts(this.activeDesc);
+    this.settingsDescText.textContent = translate(this.settings.locale, this.activeDesc, {
+      path: CONFIG.save.directory,
+    });
   }
 
   private updateVolume(value: number): void {
@@ -456,6 +510,7 @@ export class Ui {
     this.refreshPlayButton();
     this.refreshFullscreenButton();
     this.renderDesc();
+    this.renderSaveStatus();
   }
 
   private syncControls(): void {
@@ -466,6 +521,7 @@ export class Ui {
     this.originalScale.value = String(this.settings.originalScale);
     this.originalScaleVal.textContent = `${this.settings.originalScale.toFixed(2)}×`;
     this.showOriginal.checked = this.settings.showOriginal;
+    this.showHuman.checked = this.settings.showHuman;
     this.weight.value = String(this.settings.fontWeight);
     this.weightVal.textContent = String(this.settings.fontWeight);
     this.localeSelect.value = this.settings.locale;
@@ -499,6 +555,38 @@ export class Ui {
 
   setStatus(messages: string[]): void {
     this.status.textContent = messages.join("；");
+  }
+
+  setSaveImported(count: number): void {
+    this.saveStatusKey = "saveImported";
+    this.saveStatusParams = { count };
+    this.saveStatusError = false;
+    this.saveClearBtn.disabled = false;
+    this.renderSaveStatus();
+  }
+
+  setSaveCleared(): void {
+    this.saveStatusKey = "saveNone";
+    this.saveStatusParams = undefined;
+    this.saveStatusError = false;
+    this.saveClearBtn.disabled = true;
+    this.renderSaveStatus();
+  }
+
+  setSaveError(key: MessageKey): void {
+    this.saveStatusKey = key;
+    this.saveStatusParams = undefined;
+    this.saveStatusError = true;
+    this.renderSaveStatus();
+  }
+
+  private renderSaveStatus(): void {
+    this.saveStatus.textContent = translate(
+      this.settings.locale,
+      this.saveStatusKey,
+      this.saveStatusParams,
+    );
+    this.saveStatus.classList.toggle("error", this.saveStatusError);
   }
 
   setFullscreen(active: boolean): void {

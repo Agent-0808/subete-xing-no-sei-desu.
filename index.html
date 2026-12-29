@@ -109,6 +109,50 @@
                 </div>
               </section>
 
+              <section id="save-group" class="settings-group save-dropzone">
+                <h2 data-i18n="groupSave">存档</h2>
+                <div
+                  class="setting-row"
+                  data-desc="descImportSave"
+                  data-desc-title="descTitleImportSave"
+                >
+                  <span class="setting-label" data-i18n="labelImportSave">导入存档</span>
+                  <div class="setting-control">
+                    <button
+                      id="save-import-btn"
+                      type="button"
+                      class="btn"
+                      data-i18n="saveImportAction"
+                    >
+                      选择存档文件
+                    </button>
+                    <input id="save-file" type="file" accept=".sav,.json,.backup" hidden />
+                    <button
+                      id="save-clear-btn"
+                      type="button"
+                      class="btn"
+                      data-i18n="saveClearAction"
+                      disabled
+                    >
+                      清除存档
+                    </button>
+                    <span id="save-status" class="save-status" role="status"></span>
+                  </div>
+                </div>
+                <div
+                  class="setting-row"
+                  data-desc="descShowHuman"
+                  data-desc-title="descTitleShowHuman"
+                >
+                  <label class="setting-label" for="show-human" data-i18n="labelShowHuman"
+                    >显示玩家译文</label
+                  >
+                  <div class="setting-control">
+                    <input id="show-human" type="checkbox" class="switch-check" checked />
+                  </div>
+                </div>
+              </section>
+
               <section class="settings-group">
                 <h2 data-i18n="groupAppearance">外观</h2>
                 <div class="setting-row" data-desc="descTheme" data-desc-title="descTitleTheme">

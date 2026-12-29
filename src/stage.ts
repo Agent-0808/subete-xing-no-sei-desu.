@@ -1,4 +1,6 @@
 import { CONFIG } from "./config";
+import { createTextMeasurer, layoutHuman, type HumanLayout } from "./human";
+import { lookupTranslation, type SaveDict } from "./save";
 import type { Timeline } from "./timeline";
 import type { LineKind, Wordtype } from "./types";
 
@@ -15,6 +17,7 @@ export class Stage {
   private lines: StageLine[] = [];
   private viewportHeight = window.innerHeight;
   private crossDurationSec = CONFIG.scroll.defaultCrossDurationSec;
+  private measurer: ((text: string) => number) | null = null;
 
   constructor(root: HTMLElement, lexicon: Record<string, Wordtype>) {
     this.root = root;
@@ -58,6 +61,46 @@ export class Stage {
 
   setCrossDuration(sec: number): void {
     this.crossDurationSec = sec;
+  }
+
+  private getMeasurer(): (text: string) => number {
+    if (!this.measurer) {
+      const sample = this.root.querySelector<HTMLElement>(".human");
+      const family = sample ? getComputedStyle(sample).fontFamily : "sans-serif";
+      this.measurer = createTextMeasurer(family);
+    }
+    return this.measurer;
+  }
+
+  private layoutTranslation(text: string): HumanLayout {
+    return layoutHuman(text, {
+      baseScale: CONFIG.font.humanScale,
+      measure: this.getMeasurer(),
+    });
+  }
+
+  /** 把导入存档中的玩家译文写入每个 token 下方的 .human；无译文显示半透明 ?；null 表示清除 */
+  setDictionary(dict: SaveDict | null): void {
+    const active = Boolean(dict && Object.keys(dict).length > 0);
+    if (active) this.root.dataset.human = "on";
+    else delete this.root.dataset.human;
+    this.root.querySelectorAll<HTMLElement>(".token").forEach((tokenEl) => {
+      const human = tokenEl.querySelector<HTMLElement>(".human");
+      if (!human) return;
+      if (!active || !dict) {
+        human.textContent = "";
+        human.classList.remove("missing");
+        human.style.removeProperty("--human-font-scale");
+        return;
+      }
+      const translation = lookupTranslation(dict, tokenEl.dataset.token ?? "");
+      const missing = translation === undefined;
+      const layout = this.layoutTranslation(missing ? "?" : translation);
+      human.textContent = layout.lines.join("\n");
+      human.classList.toggle("missing", missing);
+      human.style.setProperty("--human-font-scale", String(layout.fontScaleEm));
+    });
+    this.refreshLayout();
   }
 
   refreshLayout(): void {

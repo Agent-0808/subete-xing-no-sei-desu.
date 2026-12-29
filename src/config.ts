@@ -27,6 +27,8 @@ export interface AppConfig {
     minOriginalScale: number;
     maxOriginalScale: number;
     originalScaleStep: number;
+    /** 玩家译文相对外星字的基准字号倍率（游戏中的 fontSizeMax） */
+    humanScale: number;
   };
   timeline: {
     /** 额外施加到所有时间点上的偏移（秒） */
@@ -43,6 +45,7 @@ export interface AppConfig {
     persistSettings: boolean;
     storageKey: string;
     defaultShowOriginal: boolean;
+    defaultShowHuman: boolean;
     /** 鼠标靠近画面顶部该像素范围内时重新显示顶部控制条 */
     toolbarRevealEdgePx: number;
     /** 鼠标离开顶部控制条后延迟收起的毫秒数 */
@@ -51,6 +54,17 @@ export interface AppConfig {
     touchRevealEdgePx: number;
     /** 触屏播放中控制条无操作自动收起的毫秒数 */
     touchAutoHideDelayMs: number;
+  };
+  save: {
+    /** 游戏存档 .sav 的解密参数（AES-128-CBC + Base64，与写字板笔记共用） */
+    key: string;
+    iv: string;
+    /** 存档文件选择框的 accept 属性 */
+    accept: string;
+    /** 导入后的玩家词典在 localStorage 中的键 */
+    storageKey: string;
+    /** 存档所在目录（仅用于设置页提示，网页无法直接打开本地路径） */
+    directory: string;
   };
 }
 
@@ -75,10 +89,11 @@ export const CONFIG: AppConfig = {
     minScale: 0.5,
     maxScale: 1.8,
     scaleStep: 0.05,
-    defaultOriginalScale: 0.66,
+    defaultOriginalScale: 0.55,
     minOriginalScale: 0.1,
     maxOriginalScale: 1,
     originalScaleStep: 0.01,
+    humanScale: 0.3,
   },
   timeline: {
     lrcOffsetSec: 0,
@@ -92,9 +107,17 @@ export const CONFIG: AppConfig = {
     persistSettings: true,
     storageKey: "subeana.settings.v4",
     defaultShowOriginal: true,
+    defaultShowHuman: true,
     toolbarRevealEdgePx: 64,
     toolbarHideDelayMs: 300,
     touchRevealEdgePx: 72,
     touchAutoHideDelayMs: 3000,
+  },
+  save: {
+    key: "terrible_artwork",
+    iv: "wedidn'tplaytest",
+    accept: ".sav,.json,.backup",
+    storageKey: "subeana.save.v1",
+    directory: "%USERPROFILE%\\AppData\\LocalLow\\Artless Games\\MessageFromAliens",
   },
 };

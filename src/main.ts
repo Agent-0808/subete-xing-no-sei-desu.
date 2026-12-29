@@ -9,6 +9,16 @@ import { buildTimeline, type TimelineWarning } from "./timeline";
 import { Stage } from "./stage";
 import { Player } from "./player";
 import { Ui } from "./ui";
+import {
+  cleanDict,
+  clearStoredDict,
+  loadStoredDict,
+  readSaveDict,
+  SaveError,
+  storeDict,
+  type SaveDict,
+  type SaveErrorCode,
+} from "./save";
 import type { LexiconData, SubeanaData } from "./types";
 
 const lyrics = lyricsJson as SubeanaData;
@@ -37,12 +47,29 @@ function applyFontSettings(settings: Settings): void {
   const root = document.documentElement;
   root.style.setProperty("--font-scale", String(settings.fontScale));
   root.style.setProperty("--font-weight", String(settings.fontWeight));
-  root.style.setProperty("--original-size", `${settings.originalScale}em`);
+  root.style.setProperty("--original-scale", String(settings.originalScale));
+  root.style.setProperty("--human-scale", String(CONFIG.font.humanScale));
 }
 
 function applyOriginalVisibility(stage: HTMLElement, settings: Settings): void {
   if (settings.showOriginal) stage.dataset.showOriginal = "on";
   else delete stage.dataset.showOriginal;
+}
+
+function applyHumanVisibility(stage: HTMLElement, settings: Settings): void {
+  if (settings.showHuman) stage.dataset.showHuman = "on";
+  else delete stage.dataset.showHuman;
+}
+
+function saveErrorKey(code: SaveErrorCode): MessageKey {
+  switch (code) {
+    case "cryptoUnavailable":
+      return "saveErrorCrypto";
+    case "noDict":
+      return "saveErrorNoDict";
+    default:
+      return "saveErrorDecrypt";
+  }
 }
 
 interface FontFaceSpec {
@@ -105,7 +132,10 @@ async function main(): Promise<void> {
   const stage = new Stage(stageRoot, lexicon.words);
   stage.setCrossDuration(settings.crossDurationSec);
   applyOriginalVisibility(stageRoot, settings);
+  applyHumanVisibility(stageRoot, settings);
   stage.setTimeline(timeline);
+  let saveDict: SaveDict | null = loadStoredDict();
+  stage.setDictionary(saveDict);
   stage.renderAt(0);
 
   const fallbackDuration = Math.max(
@@ -144,6 +174,10 @@ async function main(): Promise<void> {
         if (changed === "original" || changed === "reset") {
           applyOriginalVisibility(stageRoot, settings);
         }
+        if (changed === "human" || changed === "reset") {
+          applyHumanVisibility(stageRoot, settings);
+          stage.refreshLayout();
+        }
         if (changed === "theme" || changed === "reset") {
           applyTheme(settings.themePresetId, settings.customBackground, settings.customForeground);
         }
@@ -159,9 +193,41 @@ async function main(): Promise<void> {
         if (document.fullscreenElement) void document.exitFullscreen();
         else void document.documentElement.requestFullscreen().catch(() => {});
       },
+      onImportSave: (file) => {
+        void importSave(file);
+      },
+      onClearSave: () => {
+        saveDict = null;
+        clearStoredDict();
+        stage.setDictionary(null);
+        ui.setSaveCleared();
+        renderNow();
+      },
     },
     settings,
   );
+
+  if (saveDict) ui.setSaveImported(Object.keys(saveDict).length);
+  else ui.setSaveCleared();
+
+  async function importSave(file: File): Promise<void> {
+    try {
+      const dict = cleanDict(await readSaveDict(file));
+      const count = Object.keys(dict).length;
+      if (!count) {
+        ui.setSaveError("saveErrorEmpty");
+        return;
+      }
+      saveDict = dict;
+      storeDict(dict);
+      stage.setDictionary(dict);
+      ui.setSaveImported(count);
+      renderNow();
+    } catch (error) {
+      const code = error instanceof SaveError ? error.code : "decrypt";
+      ui.setSaveError(saveErrorKey(code));
+    }
+  }
 
   function renderNow(): void {
     const time = player.currentTime;
