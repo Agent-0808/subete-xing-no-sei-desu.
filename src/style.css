@@ -5,9 +5,10 @@
   --font-weight: 700;
   --human-space: 0.55em;
   --human-size: 0.3em;
-  --original-size: 0.3em;
+  --original-size: 0.5em;
   --ui-font: "HarmonyOS Sans SC", "Source Han Sans SC", "Microsoft YaHei", "PingFang SC",
     system-ui, sans-serif;
+  --original-font: "GenZenGothic", var(--ui-font);
   /* 词性颜色变量：当前默认不启用，供后续按词性着色 */
   --pos-noun: #60a5fa;
   --pos-verb: #fb7185;
@@ -129,23 +130,22 @@ body {
   display: none;
 }
 
-/* 预留给未来显示日文原文：位于人类译文下方，默认隐藏但占位，避免与 .human 冲突 */
+/* 日文原文：位于人类译文下方，未开启时隐藏但占位；开启时继承所在行的显隐状态 */
 .original {
   display: block;
   min-height: 1.25em;
   margin-top: 0.15em;
   color: var(--fg);
-  font-family: var(--ui-font);
+  font-family: var(--original-font);
   font-size: var(--original-size);
   font-weight: 400;
   line-height: 1.25;
   white-space: nowrap;
-  visibility: hidden;
   pointer-events: none;
 }
 
-#stage[data-show-original="on"] .original {
-  visibility: visible;
+#stage:not([data-show-original="on"]) .original {
+  visibility: hidden;
 }
 
 /* ===== 顶部控制条 ===== */
@@ -158,26 +158,33 @@ body {
   z-index: 10;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px 14px;
+  gap: 8px;
+  padding: 10px 16px;
   border-bottom: 1px solid color-mix(in srgb, var(--fg) 22%, transparent);
   background: color-mix(in srgb, var(--bg) 86%, transparent);
   backdrop-filter: blur(8px);
   color: var(--fg);
-  font-size: 12px;
+  font-size: 14px;
   user-select: none;
+  transition: transform 0.25s ease;
+  will-change: transform;
+}
+
+#toolbar.auto-hidden {
+  transform: translateY(-100%);
+  pointer-events: none;
 }
 
 .toolbar-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: 8px 12px;
 }
 
 .btn {
   flex: 0 0 auto;
-  padding: 4px 10px;
+  padding: 5px 12px;
   border: 1px solid color-mix(in srgb, var(--fg) 38%, transparent);
   border-radius: 6px;
   background: color-mix(in srgb, var(--fg) 10%, transparent);
@@ -187,27 +194,27 @@ body {
 }
 
 #play-btn {
-  width: 76px;
-  min-width: 76px;
-  padding: 4px 0;
+  width: 84px;
+  min-width: 84px;
+  padding: 5px 0;
   text-align: center;
 }
 
 #settings-btn {
-  width: 88px;
-  padding: 4px 0;
+  width: 100px;
+  padding: 5px 0;
   text-align: center;
 }
 
 #fullscreen-btn {
-  width: 116px;
-  padding: 4px 0;
+  width: 132px;
+  padding: 5px 0;
   text-align: center;
 }
 
 #back-btn {
-  width: 88px;
-  padding: 4px 0;
+  width: 96px;
+  padding: 5px 0;
   text-align: center;
 }
 
@@ -232,15 +239,15 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 26px;
+  width: 34px;
+  height: 30px;
   padding: 0;
 }
 
 .mute-btn svg {
   display: block;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 
 .mute-btn .mute-slash {
@@ -257,8 +264,8 @@ body {
 
 .mono {
   flex: 0 0 auto;
-  width: 96px;
-  min-width: 96px;
+  width: 112px;
+  min-width: 112px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -284,10 +291,10 @@ body {
 
 .volume-val {
   flex: 0 0 auto;
-  width: 40px;
-  min-width: 40px;
+  width: 46px;
+  min-width: 46px;
   text-align: right;
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.8;
 }
 
@@ -310,6 +317,7 @@ body {
   padding: clamp(18px, 4vw, 40px) clamp(16px, 5vw, 64px) 48px;
   background: var(--bg);
   color: var(--fg);
+  font-size: 16px;
 }
 
 .settings-shell {
@@ -328,7 +336,7 @@ body {
 
 .settings-top h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: 24px;
   letter-spacing: 0.06em;
 }
 
@@ -350,13 +358,13 @@ body {
 
 .settings-desc h2 {
   margin: 0 0 10px;
-  font-size: 15px;
+  font-size: 18px;
 }
 
 .settings-desc p {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.75;
+  font-size: 15px;
+  line-height: 1.8;
   opacity: 0.9;
 }
 
@@ -377,7 +385,7 @@ body {
 
 .settings-group h2 {
   margin: 0 0 6px;
-  font-size: 12px;
+  font-size: 14px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   opacity: 0.65;
@@ -398,7 +406,7 @@ body {
 }
 
 .setting-label {
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .setting-control {
@@ -416,15 +424,15 @@ body {
 }
 
 .setting-control output {
-  min-width: 48px;
-  font-size: 12px;
+  min-width: 56px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
 }
 
 .setting-control select {
   min-width: 180px;
-  padding: 4px 8px;
+  padding: 6px 10px;
   border: 1px solid color-mix(in srgb, var(--fg) 38%, transparent);
   border-radius: 5px;
   background: var(--bg);
@@ -451,7 +459,7 @@ body {
 
 .link {
   color: var(--fg);
-  font-size: 13px;
+  font-size: 15px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -468,7 +476,7 @@ body {
 }
 
 .btn.alien-label {
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .theme-control {
@@ -542,7 +550,7 @@ body {
   }
 
   .mono {
-    min-width: 78px;
+    min-width: 96px;
   }
 
   #volume {

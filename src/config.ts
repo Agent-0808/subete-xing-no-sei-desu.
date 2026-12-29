@@ -1,7 +1,10 @@
 export interface AppConfig {
   audioSrc: string;
   lrcSrc: string;
+  /** 外星字字体 Xingyu */
   fontUrl: string;
+  /** 日文原词字体 GenZenGothic（源全ゴシック改） */
+  originalFontUrl: string;
   /** 原曲 BPM，供后续节拍相关效果或时间校验使用 */
   bpm: number;
   scroll: {
@@ -19,6 +22,11 @@ export interface AppConfig {
     minScale: number;
     maxScale: number;
     scaleStep: number;
+    /** 日文原词字号相对于外星字的倍率 */
+    defaultOriginalScale: number;
+    minOriginalScale: number;
+    maxOriginalScale: number;
+    originalScaleStep: number;
   };
   timeline: {
     /** 额外施加到所有时间点上的偏移（秒） */
@@ -34,6 +42,11 @@ export interface AppConfig {
   ui: {
     persistSettings: boolean;
     storageKey: string;
+    defaultShowOriginal: boolean;
+    /** 鼠标靠近画面顶部该像素范围内时重新显示顶部控制条 */
+    toolbarRevealEdgePx: number;
+    /** 鼠标离开顶部控制条后延迟收起的毫秒数 */
+    toolbarHideDelayMs: number;
   };
 }
 
@@ -41,6 +54,7 @@ export const CONFIG: AppConfig = {
   audioSrc: "./audio/subeana.mp3",
   lrcSrc: "./audio/subeana.lrc",
   fontUrl: "./fonts/Xingyu-VF.woff2",
+  originalFontUrl: "./fonts/GenZenGothic.ttf",
   bpm: 132,
   scroll: {
     defaultCrossDurationSec: 6.3,
@@ -57,6 +71,10 @@ export const CONFIG: AppConfig = {
     minScale: 0.5,
     maxScale: 1.8,
     scaleStep: 0.05,
+    defaultOriginalScale: 0.66,
+    minOriginalScale: 0.1,
+    maxOriginalScale: 1,
+    originalScaleStep: 0.01,
   },
   timeline: {
     lrcOffsetSec: 0,
@@ -69,5 +87,8 @@ export const CONFIG: AppConfig = {
   ui: {
     persistSettings: true,
     storageKey: "subeana.settings.v4",
+    defaultShowOriginal: true,
+    toolbarRevealEdgePx: 64,
+    toolbarHideDelayMs: 300,
   },
 };

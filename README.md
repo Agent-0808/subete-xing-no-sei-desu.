@@ -1,3 +1,7 @@
+<p align="center">
+  <img src=".github/imgs/cover.png" alt="全て兴の所為です。" />
+</p>
+
 # 全て兴の所為です。
 
 以游戏 [Message From Aliens](https://store.steampowered.com/app/1858720/)（外星来信）的外兴语言形式渲染 [《.》](https://www.youtube.com/watch?v=BYJEXJlHz4U) 的歌词字幕。
@@ -26,5 +30,6 @@ npm run preview
 ## 致谢
 
 - 字体：[Xingyu（兴语）](https://github.com/windlandneko/xingyu)。
+- 日文字体：[源全ゴシック改（GenZenGothic）](https://github.com/snowdropQwQ/GenZenGothic-Kai)，作者 全て語り手の所為です，SIL Open Font License 1.1。
 - 游戏：[Message From Aliens](https://store.steampowered.com/app/1858720/)（Artless Games）。
 - 原曲：[《.》](https://www.youtube.com/watch?v=BYJEXJlHz4U)，作者“全てあなたの所為です。”。

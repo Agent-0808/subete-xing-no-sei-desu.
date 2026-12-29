@@ -8,7 +8,14 @@ import {
   THEME_PRESETS,
 } from "./themes";
 
-export type SettingsChangeKind = "scroll" | "font" | "theme" | "volume" | "locale" | "reset";
+export type SettingsChangeKind =
+  | "scroll"
+  | "font"
+  | "original"
+  | "theme"
+  | "volume"
+  | "locale"
+  | "reset";
 
 export interface UiCallbacks {
   onTogglePlay: () => void;
@@ -52,6 +59,9 @@ export class Ui {
   private readonly settingsSpeedVal = $<HTMLOutputElement>("settings-speed-val");
   private readonly fontScale = $<HTMLInputElement>("font-scale");
   private readonly fontScaleVal = $<HTMLOutputElement>("font-scale-val");
+  private readonly originalScale = $<HTMLInputElement>("original-scale");
+  private readonly originalScaleVal = $<HTMLOutputElement>("original-scale-val");
+  private readonly showOriginal = $<HTMLInputElement>("show-original");
   private readonly weight = $<HTMLInputElement>("weight");
   private readonly weightVal = $<HTMLOutputElement>("weight-val");
   private readonly themeChips = $<HTMLDivElement>("theme-chips");
@@ -71,6 +81,7 @@ export class Ui {
   private fullscreenActive = false;
   private activeDescTitle: MessageKey = "descTitleIntro";
   private activeDesc: MessageKey = "descIntro";
+  private toolbarHideTimer: number | undefined;
 
   constructor(callbacks: UiCallbacks, settings: Settings) {
     this.callbacks = callbacks;
@@ -78,6 +89,7 @@ export class Ui {
     this.lastVolume = settings.volume > 0 ? settings.volume : 1;
     this.setupRanges();
     this.bindEvents();
+    this.setupToolbarAutoHide();
     this.applyLocale();
     this.syncControls();
   }
@@ -98,6 +110,10 @@ export class Ui {
     this.fontScale.min = String(CONFIG.font.minScale);
     this.fontScale.max = String(CONFIG.font.maxScale);
     this.fontScale.step = String(CONFIG.font.scaleStep);
+
+    this.originalScale.min = String(CONFIG.font.minOriginalScale);
+    this.originalScale.max = String(CONFIG.font.maxOriginalScale);
+    this.originalScale.step = String(CONFIG.font.originalScaleStep);
 
     this.weight.min = String(CONFIG.font.minWeight);
     this.weight.max = String(CONFIG.font.maxWeight);
@@ -172,6 +188,17 @@ export class Ui {
       this.callbacks.onSettingsChange(this.settings, "font");
     });
 
+    this.originalScale.addEventListener("input", () => {
+      this.settings = { ...this.settings, originalScale: Number(this.originalScale.value) };
+      this.originalScaleVal.textContent = `${this.settings.originalScale.toFixed(2)}×`;
+      this.callbacks.onSettingsChange(this.settings, "font");
+    });
+
+    this.showOriginal.addEventListener("change", () => {
+      this.settings = { ...this.settings, showOriginal: this.showOriginal.checked };
+      this.callbacks.onSettingsChange(this.settings, "original");
+    });
+
     this.weight.addEventListener("input", () => {
       this.settings = { ...this.settings, fontWeight: Number(this.weight.value) };
       this.weightVal.textContent = String(this.settings.fontWeight);
@@ -243,6 +270,69 @@ export class Ui {
     this.activeDescTitle = "descTitleIntro";
     this.activeDesc = "descIntro";
     this.renderDesc();
+  }
+
+  private clearToolbarHideTimer(): void {
+    if (this.toolbarHideTimer === undefined) return;
+    window.clearTimeout(this.toolbarHideTimer);
+    this.toolbarHideTimer = undefined;
+  }
+
+  /** 鼠标离开顶部控制条时收起隐藏，靠近画面顶部或重新移入时显示 */
+  private setupToolbarAutoHide(): void {
+    const toolbar = this.toolbar;
+    let interacting = false;
+    let lastPointerY = Number.POSITIVE_INFINITY;
+
+    const show = (): void => {
+      this.clearToolbarHideTimer();
+      toolbar.classList.remove("auto-hidden");
+    };
+    const updateVisibility = (): void => {
+      if (toolbar.hidden) return;
+      const revealEdge = Math.max(CONFIG.ui.toolbarRevealEdgePx, toolbar.offsetHeight);
+      if (interacting || lastPointerY <= revealEdge || toolbar.matches(":hover")) {
+        show();
+        return;
+      }
+      if (this.toolbarHideTimer !== undefined) return;
+      this.toolbarHideTimer = window.setTimeout(() => {
+        this.toolbarHideTimer = undefined;
+        if (interacting || toolbar.matches(":hover")) return;
+        const edge = Math.max(CONFIG.ui.toolbarRevealEdgePx, toolbar.offsetHeight);
+        if (lastPointerY > edge) toolbar.classList.add("auto-hidden");
+      }, CONFIG.ui.toolbarHideDelayMs);
+    };
+
+    window.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "touch") return;
+      lastPointerY = event.clientY;
+      updateVisibility();
+    });
+    toolbar.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "touch" || interacting) return;
+      lastPointerY = event.clientY;
+      updateVisibility();
+    });
+    toolbar.addEventListener("pointerdown", () => {
+      interacting = true;
+    });
+    const endInteraction = (): void => {
+      interacting = false;
+      updateVisibility();
+    };
+    window.addEventListener("pointerup", endInteraction);
+    window.addEventListener("pointercancel", endInteraction);
+    toolbar.addEventListener("focusin", show);
+    toolbar.addEventListener("focusout", (event) => {
+      const next = event.relatedTarget as Node | null;
+      if (!next || !toolbar.contains(next)) updateVisibility();
+    });
+  }
+
+  revealToolbar(): void {
+    this.clearToolbarHideTimer();
+    this.toolbar.classList.remove("auto-hidden");
   }
 
   private renderDesc(): void {
@@ -326,6 +416,9 @@ export class Ui {
     this.settingsSpeedVal.textContent = `${this.settings.crossDurationSec.toFixed(1)}s`;
     this.fontScale.value = String(this.settings.fontScale);
     this.fontScaleVal.textContent = `${this.settings.fontScale.toFixed(2)}×`;
+    this.originalScale.value = String(this.settings.originalScale);
+    this.originalScaleVal.textContent = `${this.settings.originalScale.toFixed(2)}×`;
+    this.showOriginal.checked = this.settings.showOriginal;
     this.weight.value = String(this.settings.fontWeight);
     this.weightVal.textContent = String(this.settings.fontWeight);
     this.localeSelect.value = this.settings.locale;

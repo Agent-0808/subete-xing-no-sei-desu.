@@ -11,6 +11,7 @@
 | 文件                             | 来源与权利说明                                                                                                 |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------- |
 | `public/fonts/Xingyu-VF.woff2` | 同人字体 Xingyu（兴语）v1.4，来源 <https://github.com/windlandneko/xingyu> 。非官方同人作品，仅限个人非商业使用；字形版权归 Artless Games。 |
+| `public/fonts/GenZenGothic.ttf` | 日文字体「源全ゴシック改」（GenZenGothic）v1.501，作者：全て語り手の所為です，来源 <https://github.com/snowdropQwQ/GenZenGothic-Kai>（非官方镜像，上游 <https://drive.google.com/drive/folders/19WidrJoCmI5qLJV-eR_FydURIwxB2-DSH>）。SIL Open Font License 1.1，Reserved Font Name：源全；许可证全文见 `public/fonts/OFL-GenZenGothic.txt`。 |
 | `public/audio/subeana.mp3`     | 由参考视频提取的原曲 [《.》](https://www.youtube.com/watch?v=BYJEXJlHz4U) 音轨；原曲、录音与相关权利归原作者“全てあなたの所為です。”所有。                                                             |
 | `public/audio/subeana.lrc`     | 原曲 [《.》](https://www.youtube.com/watch?v=BYJEXJlHz4U) 的日文原版歌词与时间轴。                                                                                             |
 | `src/data/subeana.json`        | 外兴语的歌词，是对原曲 [《.》](https://www.youtube.com/watch?v=BYJEXJlHz4U) 歌词的粉丝翻译/演绎；原歌词权利归原作者所有。                                                 |

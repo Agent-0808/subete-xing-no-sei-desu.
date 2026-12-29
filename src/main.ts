@@ -37,13 +37,35 @@ function applyFontSettings(settings: Settings): void {
   const root = document.documentElement;
   root.style.setProperty("--font-scale", String(settings.fontScale));
   root.style.setProperty("--font-weight", String(settings.fontWeight));
+  root.style.setProperty("--original-size", `${settings.originalScale}em`);
 }
 
-async function loadFont(): Promise<void> {
-  const face = new FontFace("Xingyu", `url("${CONFIG.fontUrl}")`, {
-    weight: "100 900",
-    display: "block",
-  });
+function applyOriginalVisibility(stage: HTMLElement, settings: Settings): void {
+  if (settings.showOriginal) stage.dataset.showOriginal = "on";
+  else delete stage.dataset.showOriginal;
+}
+
+interface FontFaceSpec {
+  family: string;
+  url: string;
+  descriptors: FontFaceDescriptors;
+}
+
+const FONT_FACES: FontFaceSpec[] = [
+  {
+    family: "Xingyu",
+    url: CONFIG.fontUrl,
+    descriptors: { weight: "100 900", display: "block" },
+  },
+  {
+    family: "GenZenGothic",
+    url: CONFIG.originalFontUrl,
+    descriptors: { weight: "400", display: "swap" },
+  },
+];
+
+async function loadFontFace(spec: FontFaceSpec): Promise<void> {
+  const face = new FontFace(spec.family, `url("${spec.url}")`, spec.descriptors);
   await face.load();
   document.fonts.add(face);
 }
@@ -65,7 +87,7 @@ async function main(): Promise<void> {
   applyTheme(settings.themePresetId, settings.customBackground, settings.customForeground);
 
   try {
-    await loadFont();
+    await loadFontFace(FONT_FACES[0]);
   } catch {
     statusWarnings.push({ key: "warnFontFailed" });
   }
@@ -83,6 +105,7 @@ async function main(): Promise<void> {
 
   const stage = new Stage(stageRoot, lexicon.words);
   stage.setCrossDuration(settings.crossDurationSec);
+  applyOriginalVisibility(stageRoot, settings);
   stage.setTimeline(timeline);
   stage.renderAt(0);
 
@@ -120,6 +143,9 @@ async function main(): Promise<void> {
           applyFontSettings(settings);
           stage.refreshLayout();
         }
+        if (changed === "original" || changed === "reset") {
+          applyOriginalVisibility(stageRoot, settings);
+        }
         if (changed === "theme" || changed === "reset") {
           applyTheme(settings.themePresetId, settings.customBackground, settings.customForeground);
         }
@@ -139,6 +165,22 @@ async function main(): Promise<void> {
     settings,
   );
 
+  const reportSecondaryFontFailure = (): void => {
+    if (statusWarnings.some((warning) => warning.key === "warnFontFailed")) return;
+    statusWarnings.push({ key: "warnFontFailed" });
+    updateStatus();
+  };
+
+  // 日文原词字体体积较大，异步加载，避免阻塞首屏；加载完成后重新测量行高
+  for (const spec of FONT_FACES.slice(1)) {
+    void loadFontFace(spec)
+      .then(() => {
+        stage.refreshLayout();
+        renderNow();
+      })
+      .catch(reportSecondaryFontFailure);
+  }
+
   function renderNow(): void {
     const time = player.currentTime;
     stage.renderAt(time);
@@ -154,6 +196,7 @@ async function main(): Promise<void> {
     stageRoot.hidden = onSettings;
     settingsPageRoot.hidden = !onSettings;
     if (!onSettings) {
+      ui.revealToolbar();
       stage.refreshLayout();
       renderNow();
     }

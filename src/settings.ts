@@ -6,6 +6,8 @@ export interface Settings {
   crossDurationSec: number;
   fontScale: number;
   fontWeight: number;
+  originalScale: number;
+  showOriginal: boolean;
   themePresetId: string;
   customBackground: string;
   customForeground: string;
@@ -18,6 +20,8 @@ export function defaultSettings(): Settings {
     crossDurationSec: CONFIG.scroll.defaultCrossDurationSec,
     fontScale: CONFIG.font.defaultScale,
     fontWeight: CONFIG.font.defaultWeight,
+    originalScale: CONFIG.font.defaultOriginalScale,
+    showOriginal: CONFIG.ui.defaultShowOriginal,
     themePresetId: CONFIG.theme.defaultPresetId,
     customBackground: "#000000",
     customForeground: "#ffe6b3",
@@ -45,6 +49,11 @@ function sanitize(raw: Partial<Settings> | null): Settings {
       typeof raw.fontWeight === "number" && Number.isFinite(raw.fontWeight)
         ? clamp(Math.round(raw.fontWeight), CONFIG.font.minWeight, CONFIG.font.maxWeight)
         : defaults.fontWeight,
+    originalScale:
+      typeof raw.originalScale === "number" && Number.isFinite(raw.originalScale)
+        ? clamp(raw.originalScale, CONFIG.font.minOriginalScale, CONFIG.font.maxOriginalScale)
+        : defaults.originalScale,
+    showOriginal: typeof raw.showOriginal === "boolean" ? raw.showOriginal : defaults.showOriginal,
     themePresetId:
       typeof raw.themePresetId === "string" && presetIds.has(raw.themePresetId)
         ? raw.themePresetId
