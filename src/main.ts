@@ -5,9 +5,9 @@ import { CONFIG } from "./config";
 import { translate, type MessageKey } from "./i18n";
 import { loadSettings, saveSettings, type Settings } from "./settings";
 import { applyTheme } from "./themes";
-import { buildTimeline, type TimelineWarning } from "./timeline";
+import { buildTimeline, type Timeline, type TimelineWarning } from "./timeline";
 import { Stage } from "./stage";
-import { Player } from "./player";
+import { Player, type AudioStatus } from "./player";
 import { Ui } from "./ui";
 import {
   cleanDict,
@@ -81,6 +81,7 @@ interface FontFaceSpec {
   family: string;
   url: string;
   descriptors: FontFaceDescriptors;
+  timeoutMs: number;
 }
 
 const FONT_FACES: FontFaceSpec[] = [
@@ -88,43 +89,56 @@ const FONT_FACES: FontFaceSpec[] = [
     family: "Xingyu",
     url: CONFIG.fontUrl,
     descriptors: { weight: "100 900", display: "block" },
+    timeoutMs: CONFIG.font.alienLoadTimeoutMs,
   },
   {
     family: "GenZenGothic",
     url: CONFIG.originalFontUrl,
     descriptors: { weight: "400", display: "swap" },
+    timeoutMs: CONFIG.font.originalLoadTimeoutMs,
   },
 ];
 
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error("timeout")), timeoutMs);
+    promise.then(
+      (value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        window.clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 async function loadFontFace(spec: FontFaceSpec): Promise<void> {
   const face = new FontFace(spec.family, `url("${spec.url}")`, spec.descriptors);
-  await face.load();
+  await withTimeout(face.load(), spec.timeoutMs);
   document.fonts.add(face);
 }
 
-async function fetchLrc(): Promise<string | null> {
+async function fetchLrc(timeoutMs: number): Promise<string | null> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(CONFIG.lrcSrc);
+    const response = await fetch(CONFIG.lrcSrc, { signal: controller.signal });
     if (!response.ok) return null;
     return await response.text();
   } catch {
     return null;
+  } finally {
+    window.clearTimeout(timer);
   }
 }
 
 async function main(): Promise<void> {
-  const statusWarnings: StatusWarning[] = [];
   let settings = loadSettings();
   applyFontSettings(settings);
   applyTheme(settings.themePresetId, settings.customBackground, settings.customForeground);
-
-  // 音频最优先：先同步发起加载，再处理歌词与字体
-  const player = new Player(CONFIG.audioSrc);
-  player.setVolume(settings.volume);
-  const audioReadyPromise = player.init(0);
-
-  const timeline = buildTimeline(lyrics, await fetchLrc());
-  statusWarnings.push(...timeline.warnings.map(toStatusWarning));
 
   const stageEl = document.getElementById("stage");
   const toolbarEl = document.getElementById("toolbar");
@@ -133,6 +147,33 @@ async function main(): Promise<void> {
   const stageRoot = stageEl;
   const toolbarRoot = toolbarEl;
   const settingsPageRoot = settingsPageEl;
+
+  // LRC 与 Xingyu 字体是首屏必需资源：并行加载，全部结束（成功或超时）后再渲染首屏
+  toolbarRoot.hidden = true;
+  const loadingEl = document.getElementById("stage-loading");
+  if (loadingEl) loadingEl.textContent = translate(settings.locale, "loading");
+  const lrcPromise = fetchLrc(CONFIG.lrc.fetchTimeoutMs).then((source) => {
+    console.info(
+      source === null ? "[subeana] LRC 加载失败或超时，使用回退时间轴" : "[subeana] LRC 加载完成",
+    );
+    return source;
+  });
+  const xingyuPromise = loadFontFace(FONT_FACES[0]).then(
+    () => {
+      console.info("[subeana] Xingyu 字体加载完成");
+      return true;
+    },
+    (error: unknown) => {
+      console.warn("[subeana] Xingyu 字体加载失败或超时，回退到系统字体", error);
+      return false;
+    },
+  );
+  const [lrcSource, xingyuLoaded] = await Promise.all([lrcPromise, xingyuPromise]);
+
+  let timeline = buildTimeline(lyrics, lrcSource);
+  let timelineWarnings: StatusWarning[] = timeline.warnings.map(toStatusWarning);
+  let audioWarning: StatusWarning | null = null;
+  let fontWarning: StatusWarning | null = xingyuLoaded ? null : { key: "warnFontFailed" };
 
   const stage = new Stage(stageRoot, lexicon.words);
   stage.setCrossDuration(settings.crossDurationSec);
@@ -144,16 +185,42 @@ async function main(): Promise<void> {
   stage.setDictionary(saveDict);
   stage.renderAt(0);
 
-  const fallbackDuration = Math.max(
-    CONFIG.timeline.fallbackLineIntervalSec,
-    ...timeline.lines.map((line) => line.startSec + CONFIG.scroll.maxCrossDurationSec + 1),
-  );
-  player.setFallbackDuration(fallbackDuration);
+  const player = new Player({ onStatusChange: handleAudioStatus });
+  player.setVolume(settings.volume);
+  player.setFallbackDuration(fallbackDurationOf(timeline));
+
+  function fallbackDurationOf(current: Timeline): number {
+    return Math.max(
+      CONFIG.timeline.fallbackLineIntervalSec,
+      ...current.lines.map((line) => line.startSec + CONFIG.scroll.maxCrossDurationSec + 1),
+    );
+  }
 
   function updateStatus(): void {
-    ui.setStatus(
-      statusWarnings.map((warning) => translate(settings.locale, warning.key, warning.params)),
-    );
+    const warnings = [
+      ...timelineWarnings,
+      ...(audioWarning ? [audioWarning] : []),
+      ...(fontWarning ? [fontWarning] : []),
+    ];
+    ui.setStatus(warnings.map((warning) => translate(settings.locale, warning.key, warning.params)));
+  }
+
+  function handleAudioStatus(status: AudioStatus): void {
+    if (status === "ready") {
+      console.info("[subeana] 音频就绪");
+      audioWarning = null;
+      updateStatus();
+      void loadOriginalFont();
+    } else if (status === "timeout") {
+      console.warn("[subeana] 音频加载超时，暂以无声预览，继续后台等待");
+      audioWarning = { key: "warnAudioTimeout", params: { src: CONFIG.audioSrc } };
+      updateStatus();
+    } else if (status === "error") {
+      console.warn("[subeana] 音频加载失败，使用无声预览", CONFIG.audioSrc);
+      audioWarning = { key: "warnAudioMissing", params: { src: CONFIG.audioSrc } };
+      updateStatus();
+      void loadOriginalFont();
+    }
   }
 
   const ui = new Ui(
@@ -259,27 +326,28 @@ async function main(): Promise<void> {
     }
   }
 
-  const audioReady = await audioReadyPromise;
-  if (!audioReady) {
-    statusWarnings.push({ key: "warnAudioMissing", params: { src: CONFIG.audioSrc } });
+  let originalFontStarted = false;
+  async function loadOriginalFont(): Promise<void> {
+    if (originalFontStarted) return;
+    originalFontStarted = true;
+    console.info("[subeana] 开始加载日语字体");
+    await loadFontFaceSafe(FONT_FACES[1]);
   }
-  updateStatus();
 
-  // 字体不是必需资源：等音频就绪后按 Xingyu → 日文字体顺序异步加载，不阻塞首屏
-  void (async () => {
-    for (const spec of FONT_FACES) {
-      try {
-        await loadFontFace(spec);
-        stage.refreshLayout();
-        renderNow();
-      } catch {
-        if (!statusWarnings.some((warning) => warning.key === "warnFontFailed")) {
-          statusWarnings.push({ key: "warnFontFailed" });
-          updateStatus();
-        }
+  async function loadFontFaceSafe(spec: FontFaceSpec): Promise<void> {
+    try {
+      await loadFontFace(spec);
+      console.info(`[subeana] ${spec.family} 字体加载完成`);
+      stage.refreshLayout();
+      renderNow();
+    } catch (error) {
+      console.warn(`[subeana] ${spec.family} 字体加载失败或超时，回退到系统字体`, error);
+      if (!fontWarning) {
+        fontWarning = { key: "warnFontFailed" };
+        updateStatus();
       }
     }
-  })();
+  }
 
   document.addEventListener("fullscreenchange", () => ui.setFullscreen(Boolean(document.fullscreenElement)));
   stageRoot.addEventListener("click", (event) => {
@@ -309,6 +377,7 @@ async function main(): Promise<void> {
     const time = Number(timeParam);
     if (Number.isFinite(time)) player.seek(time);
   }
+  updateStatus();
   applyRoute();
 
   const loop = (): void => {
@@ -317,6 +386,14 @@ async function main(): Promise<void> {
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
+
+  // 资源加载优先级：LRC 与 Xingyu 字体（首屏必需，已完成）→ 音频（涉及播放）→ 日语字体（最后）
+  // 音频超时等待期间先不下载日语字体，避免抢占音频带宽；待音频就绪或确认失败后再加载
+  void (async () => {
+    console.info("[subeana] 开始加载音频");
+    const audioStatus = await player.init(CONFIG.audioSrc, fallbackDurationOf(timeline));
+    if (audioStatus !== "timeout") await loadOriginalFont();
+  })();
 }
 
 void main();

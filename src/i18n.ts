@@ -9,6 +9,7 @@ export function isLocale(value: unknown): value is Locale {
 const zh = {
   toolbarAria: "播放设置",
   stageAria: "歌词舞台",
+  loading: "加载中…",
   settingsPageAria: "设置与关于",
   play: "播放",
   pause: "暂停",
@@ -115,6 +116,7 @@ const zh = {
   descReset: "将音量、外观与语言等全部设置恢复为默认值。",
   warnFontFailed: "字体加载失败，已回退到系统字体",
   warnAudioMissing: "未找到音频文件 {src}，当前为无声预览",
+  warnAudioTimeout: "音频文件 {src} 加载较慢，暂以无声预览；就绪后会自动切换为有声播放",
   warnLrcMissing: "未找到 LRC 时间轴，已改用均匀回退时间轴",
   warnLrcNoOpening: "LRC 不含片头提示行，已跳过片头提示",
   warnLrcMismatch:
@@ -126,6 +128,7 @@ export type MessageKey = keyof typeof zh;
 const en: Record<MessageKey, string> = {
   toolbarAria: "Playback settings",
   stageAria: "Lyrics stage",
+  loading: "Loading…",
   settingsPageAria: "Settings and about",
   play: "Play",
   pause: "Pause",
@@ -237,6 +240,8 @@ const en: Record<MessageKey, string> = {
   descReset: "Restore volume, appearance and language settings to their defaults.",
   warnFontFailed: "Failed to load the font; fell back to system fonts",
   warnAudioMissing: "Audio file {src} not found; previewing silently",
+  warnAudioTimeout:
+    "Audio file {src} is loading slowly; previewing silently and switching to audio playback automatically once ready",
   warnLrcMissing: "LRC timeline not found; using an evenly spaced fallback timeline",
   warnLrcNoOpening: "LRC has no opening notice lines; opening notices were skipped",
   warnLrcMismatch:
@@ -246,6 +251,7 @@ const en: Record<MessageKey, string> = {
 const ja: Record<MessageKey, string> = {
   toolbarAria: "再生設定",
   stageAria: "歌詞ステージ",
+  loading: "読み込み中…",
   settingsPageAria: "設定とこのアプリについて",
   play: "再生",
   pause: "一時停止",
@@ -356,6 +362,8 @@ const ja: Record<MessageKey, string> = {
   descReset: "音量・外観・言語などすべての設定を初期値に戻します。",
   warnFontFailed: "フォントの読み込みに失敗したため、システムフォントに切り替えました",
   warnAudioMissing: "音声ファイル {src} が見つからないため、無音プレビューになります",
+  warnAudioTimeout:
+    "音声ファイル {src} の読み込みに時間がかかっています。無音プレビュー中で、準備完了後に自動で音声再生へ切り替わります",
   warnLrcMissing: "LRC タイムラインが見つからないため、均等な代替タイムラインを使用します",
   warnLrcNoOpening: "LRC にオープニング通知行がないため、オープニング通知をスキップしました",
   warnLrcMismatch:

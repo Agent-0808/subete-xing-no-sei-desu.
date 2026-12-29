@@ -29,6 +29,22 @@ export interface AppConfig {
     originalScaleStep: number;
     /** 玩家译文相对外星字的基准字号倍率（游戏中的 fontSizeMax） */
     humanScale: number;
+    /** 外星字字体（Xingyu）加载超时（毫秒），超时后继续加载后续资源 */
+    alienLoadTimeoutMs: number;
+    /** 日语原词字体加载超时（毫秒） */
+    originalLoadTimeoutMs: number;
+  };
+  audio: {
+    /** 等待音频元数据就绪的超时时间（毫秒）；超时不判失败，转为后台等待 */
+    loadTimeoutMs: number;
+    /** 网络类错误的自动重试次数 */
+    retryCount: number;
+    /** 重试间隔基数（毫秒），按重试次数线性递增 */
+    retryDelayMs: number;
+  };
+  lrc: {
+    /** 拉取 LRC 的超时时间（毫秒） */
+    fetchTimeoutMs: number;
   };
   timeline: {
     /** 额外施加到所有时间点上的偏移（秒） */
@@ -96,6 +112,16 @@ export const CONFIG: AppConfig = {
     maxOriginalScale: 1,
     originalScaleStep: 0.01,
     humanScale: 0.3,
+    alienLoadTimeoutMs: 5000,
+    originalLoadTimeoutMs: 15000,
+  },
+  audio: {
+    loadTimeoutMs: 4000,
+    retryCount: 2,
+    retryDelayMs: 1500,
+  },
+  lrc: {
+    fetchTimeoutMs: 5000,
   },
   timeline: {
     lrcOffsetSec: 0,

@@ -53,6 +53,18 @@ body {
   cursor: default;
 }
 
+.stage-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: color-mix(in srgb, var(--fg) 70%, transparent);
+  font-size: clamp(0.9rem, 2.2vw, 1.2rem);
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+
 .line {
   position: absolute;
   top: 0;
