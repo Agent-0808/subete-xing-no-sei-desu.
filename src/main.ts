@@ -2,9 +2,10 @@ import "./style.css";
 import lyricsJson from "./data/subeana.json";
 import lexiconJson from "./data/lexicon.json";
 import { CONFIG } from "./config";
+import { translate, type MessageKey } from "./i18n";
 import { loadSettings, saveSettings, type Settings } from "./settings";
 import { applyTheme } from "./themes";
-import { buildTimeline } from "./timeline";
+import { buildTimeline, type TimelineWarning } from "./timeline";
 import { Stage } from "./stage";
 import { Player } from "./player";
 import { Ui } from "./ui";
@@ -12,6 +13,25 @@ import type { LexiconData, SubeanaData } from "./types";
 
 const lyrics = lyricsJson as SubeanaData;
 const lexicon = lexiconJson as LexiconData;
+
+interface StatusWarning {
+  key: MessageKey;
+  params?: Record<string, string | number>;
+}
+
+function toStatusWarning(warning: TimelineWarning): StatusWarning {
+  switch (warning.code) {
+    case "lrcMissing":
+      return { key: "warnLrcMissing" };
+    case "lrcNoOpening":
+      return { key: "warnLrcNoOpening" };
+    case "lrcMismatch":
+      return {
+        key: "warnLrcMismatch",
+        params: { entries: warning.entries, lyrics: warning.lyrics, opening: warning.opening },
+      };
+  }
+}
 
 function applyFontSettings(settings: Settings): void {
   const root = document.documentElement;
@@ -39,7 +59,7 @@ async function fetchLrc(): Promise<string | null> {
 }
 
 async function main(): Promise<void> {
-  const warnings: string[] = [];
+  const statusWarnings: StatusWarning[] = [];
   let settings = loadSettings();
   applyFontSettings(settings);
   applyTheme(settings.themePresetId, settings.customBackground, settings.customForeground);
@@ -47,24 +67,37 @@ async function main(): Promise<void> {
   try {
     await loadFont();
   } catch {
-    warnings.push("字体加载失败，已回退到系统字体");
+    statusWarnings.push({ key: "warnFontFailed" });
   }
 
   const timeline = buildTimeline(lyrics, await fetchLrc());
-  warnings.push(...timeline.warnings);
+  statusWarnings.push(...timeline.warnings.map(toStatusWarning));
 
   const stageEl = document.getElementById("stage");
-  if (!stageEl) throw new Error("缺少页面元素 #stage");
-  const stage = new Stage(stageEl, lexicon.words);
+  const toolbarEl = document.getElementById("toolbar");
+  const settingsPageEl = document.getElementById("settings-page");
+  if (!stageEl || !toolbarEl || !settingsPageEl) throw new Error("缺少页面结构元素");
+  const stageRoot = stageEl;
+  const toolbarRoot = toolbarEl;
+  const settingsPageRoot = settingsPageEl;
+
+  const stage = new Stage(stageRoot, lexicon.words);
   stage.setCrossDuration(settings.crossDurationSec);
   stage.setTimeline(timeline);
   stage.renderAt(0);
 
   const player = new Player(CONFIG.audioSrc);
+  player.setVolume(settings.volume);
   const fallbackDuration = Math.max(
     CONFIG.timeline.fallbackLineIntervalSec,
     ...timeline.lines.map((line) => line.startSec + CONFIG.scroll.maxCrossDurationSec + 1),
   );
+
+  function updateStatus(): void {
+    ui.setStatus(
+      statusWarnings.map((warning) => translate(settings.locale, warning.key, warning.params)),
+    );
+  }
 
   const ui = new Ui(
     {
@@ -80,13 +113,21 @@ async function main(): Promise<void> {
       onSettingsChange: (next, changed) => {
         settings = next;
         saveSettings(settings);
-        if (changed === "scroll") stage.setCrossDuration(settings.crossDurationSec);
-        if (changed === "font") {
+        if (changed === "scroll" || changed === "reset") {
+          stage.setCrossDuration(settings.crossDurationSec);
+        }
+        if (changed === "font" || changed === "reset") {
           applyFontSettings(settings);
           stage.refreshLayout();
         }
-        if (changed === "theme") {
+        if (changed === "theme" || changed === "reset") {
           applyTheme(settings.themePresetId, settings.customBackground, settings.customForeground);
+        }
+        if (changed === "volume" || changed === "reset") {
+          player.setVolume(settings.volume);
+        }
+        if (changed === "locale" || changed === "reset") {
+          updateStatus();
         }
         renderNow();
       },
@@ -105,16 +146,35 @@ async function main(): Promise<void> {
     ui.updatePlayState(player.isPlaying, !player.isPlaying && time >= player.duration - 0.05);
   }
 
+  const isSettingsRoute = (): boolean => location.hash === "#/settings";
+
+  function applyRoute(): void {
+    const onSettings = isSettingsRoute();
+    toolbarRoot.hidden = onSettings;
+    stageRoot.hidden = onSettings;
+    settingsPageRoot.hidden = !onSettings;
+    if (!onSettings) {
+      stage.refreshLayout();
+      renderNow();
+    }
+  }
+
   const audioReady = await player.init(fallbackDuration);
-  if (!audioReady) warnings.push(`未找到音频文件 ${CONFIG.audioSrc}，当前为无声预览`);
-  ui.setStatus(warnings);
+  if (!audioReady) {
+    statusWarnings.push({ key: "warnAudioMissing", params: { src: CONFIG.audioSrc } });
+  }
+  updateStatus();
 
   document.addEventListener("fullscreenchange", () => ui.setFullscreen(Boolean(document.fullscreenElement)));
-  stageEl.addEventListener("click", () => {
+  stageRoot.addEventListener("click", () => {
     void player.toggle().catch(() => {});
   });
   window.addEventListener("keydown", (event) => {
-    if (event.code !== "Space") return;
+    if (event.code === "Escape" && isSettingsRoute()) {
+      location.hash = "#/";
+      return;
+    }
+    if (event.code !== "Space" || isSettingsRoute()) return;
     const target = event.target as HTMLElement | null;
     if (target && ["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(target.tagName)) return;
     event.preventDefault();
@@ -124,6 +184,7 @@ async function main(): Promise<void> {
     stage.refreshLayout();
     renderNow();
   });
+  window.addEventListener("hashchange", applyRoute);
 
   // 开发/导出用：?t=38 定格预览某一时刻
   const timeParam = new URLSearchParams(location.search).get("t");
@@ -131,7 +192,7 @@ async function main(): Promise<void> {
     const time = Number(timeParam);
     if (Number.isFinite(time)) player.seek(time);
   }
-  renderNow();
+  applyRoute();
 
   const loop = (): void => {
     player.tick();

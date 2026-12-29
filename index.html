@@ -8,47 +8,218 @@
   </head>
   <body>
     <div id="app">
-      <header id="toolbar" aria-label="播放设置">
+      <header id="toolbar" aria-label="播放设置" data-i18n-aria="toolbarAria">
         <div class="toolbar-row">
           <button id="play-btn" type="button" class="btn primary">播放</button>
           <span id="time-label" class="mono">0:00 / 0:00</span>
-          <input id="seek" type="range" min="0" max="0" step="0.01" value="0" aria-label="播放进度" />
-        </div>
-        <div class="toolbar-row">
-          <label class="field" title="每句从底部进入滚动到顶部离开所需的时间">
-            <span>跨屏</span>
-            <input id="speed" type="range" />
-            <output id="speed-val"></output>
-          </label>
-          <label class="field" title="外星字字号倍率">
-            <span>字号</span>
-            <input id="font-scale" type="range" />
-            <output id="font-scale-val"></output>
-          </label>
-          <label class="field" title="字体可变字重 100–900">
-            <span>字重</span>
-            <input id="weight" type="range" />
-            <output id="weight-val"></output>
-          </label>
-        </div>
-        <div class="toolbar-row">
-          <label class="field">
-            <span>主题</span>
-            <select id="theme-select"></select>
-          </label>
-          <label class="field" title="背景色">
-            <span>背景</span>
-            <input id="bg-color" type="color" />
-          </label>
-          <label class="field" title="文字颜色">
-            <span>文字</span>
-            <input id="fg-color" type="color" />
-          </label>
-          <button id="fullscreen-btn" type="button" class="btn">全屏</button>
+          <input
+            id="seek"
+            type="range"
+            min="0"
+            max="0"
+            step="0.01"
+            value="0"
+            aria-label="播放进度"
+            data-i18n-aria="seekAria"
+          />
+          <div class="volume-group">
+            <button
+              id="mute-btn"
+              type="button"
+              class="btn icon-btn mute-btn"
+              aria-label="静音"
+              data-i18n-aria="mute"
+              title="静音"
+              data-i18n-title="mute"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+                <path
+                  class="sound-waves"
+                  d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                />
+                <path
+                  class="mute-slash"
+                  d="M4 4l16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+            <input
+              id="volume"
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value="1"
+              aria-label="音量"
+              data-i18n-aria="volumeAria"
+            />
+            <output id="volume-val" class="mono volume-val">100%</output>
+          </div>
+          <button id="settings-btn" type="button" class="btn" data-i18n="settings">设置</button>
+          <button id="fullscreen-btn" type="button" class="btn" data-i18n="fullscreen">全屏</button>
         </div>
         <div id="status" class="status" role="status"></div>
       </header>
-      <main id="stage" aria-label="歌词舞台"></main>
+
+      <main id="stage" aria-label="歌词舞台" data-i18n-aria="stageAria"></main>
+
+      <section
+        id="settings-page"
+        hidden
+        aria-labelledby="settings-title"
+        aria-label="设置与关于"
+        data-i18n-aria="settingsPageAria"
+      >
+        <div class="settings-shell">
+          <div class="settings-top">
+            <h1 id="settings-title" data-i18n="settingsTitle">设置</h1>
+            <button id="back-btn" type="button" class="btn" data-i18n="back">返回</button>
+          </div>
+          <div class="settings-body">
+            <aside class="settings-desc" aria-live="polite">
+              <h2 id="settings-desc-title">关于本项目</h2>
+              <p id="settings-desc-text"></p>
+            </aside>
+            <div class="settings-controls" id="settings-controls">
+              <section class="settings-group">
+                <h2 data-i18n="groupPlayback">播放</h2>
+                <div class="setting-row" data-desc="descVolume" data-desc-title="descTitleVolume">
+                  <label class="setting-label" for="settings-volume" data-i18n="labelVolume">音量</label>
+                  <div class="setting-control">
+                    <input id="settings-volume" type="range" min="0" max="1" step="0.01" value="1" />
+                    <output id="settings-volume-val">100%</output>
+                  </div>
+                </div>
+                <div class="setting-row" data-desc="descSpeed" data-desc-title="descTitleSpeed">
+                  <label class="setting-label" for="settings-speed" data-i18n="labelSpeed">跨屏时长</label>
+                  <div class="setting-control">
+                    <input id="settings-speed" type="range" />
+                    <output id="settings-speed-val"></output>
+                  </div>
+                </div>
+              </section>
+
+              <section class="settings-group">
+                <h2 data-i18n="groupAppearance">外观</h2>
+                <div class="setting-row" data-desc="descTheme" data-desc-title="descTitleTheme">
+                  <span class="setting-label alien-label">word color</span>
+                  <div class="setting-control theme-control">
+                    <div id="theme-chips" class="theme-chips" role="radiogroup"></div>
+                  </div>
+                </div>
+                <div class="setting-row" data-desc="descBg" data-desc-title="descTitleBg">
+                  <label class="setting-label" for="bg-color" data-i18n="labelBg">背景色</label>
+                  <div class="setting-control">
+                    <input id="bg-color" type="color" />
+                  </div>
+                </div>
+                <div class="setting-row" data-desc="descFg" data-desc-title="descTitleFg">
+                  <label class="setting-label" for="fg-color" data-i18n="labelFg">文字色</label>
+                  <div class="setting-control">
+                    <input id="fg-color" type="color" />
+                  </div>
+                </div>
+                <div class="setting-row" data-desc="descFontScale" data-desc-title="descTitleFontScale">
+                  <label class="setting-label" for="font-scale" data-i18n="labelFontScale">字号</label>
+                  <div class="setting-control">
+                    <input id="font-scale" type="range" />
+                    <output id="font-scale-val"></output>
+                  </div>
+                </div>
+                <div class="setting-row" data-desc="descWeight" data-desc-title="descTitleWeight">
+                  <label class="setting-label" for="weight" data-i18n="labelWeight">字重</label>
+                  <div class="setting-control">
+                    <input id="weight" type="range" />
+                    <output id="weight-val"></output>
+                  </div>
+                </div>
+              </section>
+
+              <section class="settings-group">
+                <h2 data-i18n="groupLanguage">语言</h2>
+                <div class="setting-row" data-desc="descLanguage" data-desc-title="descTitleLanguage">
+                  <label class="setting-label alien-label" for="locale-select">terran language</label>
+                  <div class="setting-control">
+                    <select id="locale-select">
+                      <option value="zh">中文</option>
+                      <option value="en">English</option>
+                      <option value="ja">日本語</option>
+                    </select>
+                  </div>
+                </div>
+              </section>
+
+              <section class="settings-group">
+                <h2 data-i18n="groupAbout">关于</h2>
+                <div class="setting-row" data-desc="descSong" data-desc-title="descTitleSong">
+                  <span class="setting-label" data-i18n="labelSong">原曲《.》</span>
+                  <div class="setting-control">
+                    <a
+                      class="link"
+                      href="https://www.youtube.com/watch?v=BYJEXJlHz4U"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >YouTube</a
+                    >
+                  </div>
+                </div>
+                <div class="setting-row" data-desc="descGame" data-desc-title="descTitleGame">
+                  <span class="setting-label" data-i18n="labelGame">游戏 Message From Aliens</span>
+                  <div class="setting-control">
+                    <a
+                      class="link"
+                      href="https://store.steampowered.com/app/1858720/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >Steam</a
+                    >
+                  </div>
+                </div>
+                <div class="setting-row" data-desc="descGithub" data-desc-title="descTitleGithub">
+                  <span class="setting-label" data-i18n="labelGithub">GitHub 仓库</span>
+                  <div class="setting-control">
+                    <a
+                      class="link"
+                      href="https://github.com/Agent-0808/subete-xing-no-sei-desu."
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >GitHub</a
+                    >
+                  </div>
+                </div>
+                <div class="setting-row" data-desc="descLicense" data-desc-title="descTitleLicense">
+                  <span class="setting-label" data-i18n="labelLicense">许可说明（NOTICE）</span>
+                  <div class="setting-control">
+                    <a
+                      class="link"
+                      href="https://github.com/Agent-0808/subete-xing-no-sei-desu/blob/master/NOTICE.md"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >NOTICE</a
+                    >
+                  </div>
+                </div>
+                <div class="setting-row" data-desc="descReset" data-desc-title="descTitleReset">
+                  <span class="setting-label" data-i18n="labelReset">重置设置</span>
+                  <div class="setting-control">
+                    <button id="reset-btn" type="button" class="btn alien-label">anti modify</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

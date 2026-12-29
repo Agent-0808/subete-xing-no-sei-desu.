@@ -53,7 +53,7 @@ export const CONFIG: AppConfig = {
     minWeight: 100,
     maxWeight: 900,
     weightStep: 10,
-    defaultScale: 1,
+    defaultScale: 1.15,
     minScale: 0.5,
     maxScale: 1.8,
     scaleStep: 0.05,
@@ -68,6 +68,6 @@ export const CONFIG: AppConfig = {
   },
   ui: {
     persistSettings: true,
-    storageKey: "subeana.settings.v2",
+    storageKey: "subeana.settings.v4",
   },
 };

@@ -2,12 +2,17 @@ import { CONFIG } from "./config";
 import { parseLrc } from "./lrc";
 import type { LineData, SubeanaData, TimedLine } from "./types";
 
+export type TimelineWarning =
+  | { code: "lrcMissing" }
+  | { code: "lrcNoOpening" }
+  | { code: "lrcMismatch"; entries: number; lyrics: number; opening: number };
+
 export interface Timeline {
   lines: TimedLine[];
   lyricLines: TimedLine[];
   openingNoticeLines: TimedLine[];
   endingNoticeLines: TimedLine[];
-  warnings: string[];
+  warnings: TimelineWarning[];
   usingFallback: boolean;
 }
 
@@ -32,7 +37,7 @@ function buildUniformTimeline(data: SubeanaData): TimedLine[] {
 }
 
 export function buildTimeline(data: SubeanaData, lrcSource: string | null): Timeline {
-  const warnings: string[] = [];
+  const warnings: TimelineWarning[] = [];
   const lyricData = data.stanzas.flatMap((stanza) => stanza.lines);
   const openingData = data.notices.opening;
   const endingData = data.notices.ending;
@@ -40,7 +45,7 @@ export function buildTimeline(data: SubeanaData, lrcSource: string | null): Time
   let usingFallback = false;
 
   if (lrcSource === null) {
-    warnings.push("未找到 LRC 时间轴，已改用均匀回退时间轴");
+    warnings.push({ code: "lrcMissing" });
     lines = buildUniformTimeline(data);
     usingFallback = true;
   } else {
@@ -76,7 +81,7 @@ export function buildTimeline(data: SubeanaData, lrcSource: string | null): Time
         ...endingData.map((line) => toTimed("ending-notice", line, endingStart)),
       ];
     } else if (entries.length === lyricData.length) {
-      warnings.push("LRC 不含片头提示行，已跳过片头提示");
+      warnings.push({ code: "lrcNoOpening" });
       lines = [
         ...lyricData.map((line, index) => {
           const entry = entries[index];
@@ -85,9 +90,12 @@ export function buildTimeline(data: SubeanaData, lrcSource: string | null): Time
         ...endingData.map((line) => toTimed("ending-notice", line, endingStart)),
       ];
     } else {
-      warnings.push(
-        `LRC 行数（${entries.length}）与歌词（${lyricData.length} 行歌词 + ${openingData.length} 行片头提示）不匹配，已改用均匀回退时间轴`,
-      );
+      warnings.push({
+        code: "lrcMismatch",
+        entries: entries.length,
+        lyrics: lyricData.length,
+        opening: openingData.length,
+      });
       lines = buildUniformTimeline(data);
       usingFallback = true;
     }

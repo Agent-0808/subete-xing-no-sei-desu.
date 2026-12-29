@@ -9,6 +9,7 @@ export interface PlayerCallbacks {
 export class Player {
   private readonly audio: HTMLAudioElement;
   private readonly callbacks: PlayerCallbacks;
+  private volumeLevel = 1;
   private audioReady = false;
   private fallbackDurationSec = 0;
   private internalTimeSec = 0;
@@ -20,7 +21,17 @@ export class Player {
     this.audio = new Audio();
     this.audio.preload = "auto";
     this.audio.src = audioSrc;
+    this.audio.volume = this.volumeLevel;
     this.audio.addEventListener("ended", () => this.callbacks.onEnded?.());
+  }
+
+  get volume(): number {
+    return this.volumeLevel;
+  }
+
+  setVolume(value: number): void {
+    this.volumeLevel = Math.min(Math.max(value, 0), 1);
+    this.audio.volume = this.volumeLevel;
   }
 
   async init(fallbackDurationSec: number): Promise<boolean> {

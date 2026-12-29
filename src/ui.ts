@@ -1,11 +1,19 @@
 import { CONFIG } from "./config";
-import type { Settings } from "./settings";
-import { CUSTOM_THEME_ID, resolveThemeColors, THEME_PRESETS } from "./themes";
+import { applyTranslations, translate, type Locale, type MessageKey } from "./i18n";
+import { defaultSettings, type Settings } from "./settings";
+import {
+  ALIEN_THEME_LABELS,
+  CUSTOM_THEME_ID,
+  resolveThemeColors,
+  THEME_PRESETS,
+} from "./themes";
+
+export type SettingsChangeKind = "scroll" | "font" | "theme" | "volume" | "locale" | "reset";
 
 export interface UiCallbacks {
   onTogglePlay: () => void;
   onSeek: (timeSec: number) => void;
-  onSettingsChange: (settings: Settings, changed: "scroll" | "font" | "theme") => void;
+  onSettingsChange: (settings: Settings, changed: SettingsChangeKind) => void;
   onToggleFullscreen: () => void;
 }
 
@@ -24,37 +32,68 @@ export function formatTime(sec: number): string {
 }
 
 export class Ui {
+  private readonly toolbar = $<HTMLElement>("toolbar");
+  private readonly settingsPage = $<HTMLElement>("settings-page");
+  private readonly controls = $<HTMLDivElement>("settings-controls");
   private readonly playBtn = $<HTMLButtonElement>("play-btn");
   private readonly timeLabel = $<HTMLSpanElement>("time-label");
   private readonly seek = $<HTMLInputElement>("seek");
-  private readonly speed = $<HTMLInputElement>("speed");
-  private readonly speedVal = $<HTMLOutputElement>("speed-val");
+  private readonly volume = $<HTMLInputElement>("volume");
+  private readonly volumeVal = $<HTMLOutputElement>("volume-val");
+  private readonly muteBtn = $<HTMLButtonElement>("mute-btn");
+  private readonly settingsBtn = $<HTMLButtonElement>("settings-btn");
+  private readonly backBtn = $<HTMLButtonElement>("back-btn");
+  private readonly fullscreenBtn = $<HTMLButtonElement>("fullscreen-btn");
+  private readonly status = $<HTMLDivElement>("status");
+
+  private readonly settingsVolume = $<HTMLInputElement>("settings-volume");
+  private readonly settingsVolumeVal = $<HTMLOutputElement>("settings-volume-val");
+  private readonly settingsSpeed = $<HTMLInputElement>("settings-speed");
+  private readonly settingsSpeedVal = $<HTMLOutputElement>("settings-speed-val");
   private readonly fontScale = $<HTMLInputElement>("font-scale");
   private readonly fontScaleVal = $<HTMLOutputElement>("font-scale-val");
   private readonly weight = $<HTMLInputElement>("weight");
   private readonly weightVal = $<HTMLOutputElement>("weight-val");
-  private readonly themeSelect = $<HTMLSelectElement>("theme-select");
+  private readonly themeChips = $<HTMLDivElement>("theme-chips");
   private readonly bgColor = $<HTMLInputElement>("bg-color");
   private readonly fgColor = $<HTMLInputElement>("fg-color");
-  private readonly fullscreenBtn = $<HTMLButtonElement>("fullscreen-btn");
-  private readonly status = $<HTMLDivElement>("status");
+  private readonly localeSelect = $<HTMLSelectElement>("locale-select");
+  private readonly resetBtn = $<HTMLButtonElement>("reset-btn");
+  private readonly settingsDescTitle = $<HTMLHeadingElement>("settings-desc-title");
+  private readonly settingsDescText = $<HTMLParagraphElement>("settings-desc-text");
+
   private readonly callbacks: UiCallbacks;
   private settings: Settings;
   private seeking = false;
+  private lastVolume = 1;
+  private playingState = false;
+  private endedState = false;
+  private fullscreenActive = false;
+  private activeDescTitle: MessageKey = "descTitleIntro";
+  private activeDesc: MessageKey = "descIntro";
 
   constructor(callbacks: UiCallbacks, settings: Settings) {
     this.callbacks = callbacks;
     this.settings = settings;
+    this.lastVolume = settings.volume > 0 ? settings.volume : 1;
     this.setupRanges();
-    this.setupThemeSelect();
     this.bindEvents();
+    this.applyLocale();
     this.syncControls();
   }
 
+  private t(key: MessageKey): string {
+    return translate(this.settings.locale, key);
+  }
+
+  private ts(key: MessageKey): string {
+    return translate(this.settings.locale, key);
+  }
+
   private setupRanges(): void {
-    this.speed.min = String(CONFIG.scroll.minCrossDurationSec);
-    this.speed.max = String(CONFIG.scroll.maxCrossDurationSec);
-    this.speed.step = String(CONFIG.scroll.stepSec);
+    this.settingsSpeed.min = String(CONFIG.scroll.minCrossDurationSec);
+    this.settingsSpeed.max = String(CONFIG.scroll.maxCrossDurationSec);
+    this.settingsSpeed.step = String(CONFIG.scroll.stepSec);
 
     this.fontScale.min = String(CONFIG.font.minScale);
     this.fontScale.max = String(CONFIG.font.maxScale);
@@ -65,18 +104,39 @@ export class Ui {
     this.weight.step = String(CONFIG.font.weightStep);
   }
 
-  private setupThemeSelect(): void {
-    this.themeSelect.replaceChildren();
+  private rebuildThemeOptions(): void {
+    this.themeChips.replaceChildren();
+    // 颜色名始终用外兴语文字显示；悬停提示按当前界面语言显示
+    const addChip = (themeId: string, key: MessageKey) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "theme-chip";
+      chip.dataset.themeId = themeId;
+      chip.setAttribute("role", "radio");
+      chip.textContent = ALIEN_THEME_LABELS[themeId] ?? themeId;
+      chip.title = this.t(key);
+      this.themeChips.append(chip);
+    };
     for (const preset of THEME_PRESETS) {
-      const option = document.createElement("option");
-      option.value = preset.id;
-      option.textContent = preset.label;
-      this.themeSelect.append(option);
+      addChip(preset.id, `theme.${preset.id}` as MessageKey);
     }
-    const customOption = document.createElement("option");
-    customOption.value = CUSTOM_THEME_ID;
-    customOption.textContent = "自定义";
-    this.themeSelect.append(customOption);
+    addChip(CUSTOM_THEME_ID, "theme.custom");
+    this.syncThemeChips();
+  }
+
+  private syncThemeChips(): void {
+    this.themeChips.querySelectorAll<HTMLButtonElement>("[data-theme-id]").forEach((chip) => {
+      const selected = chip.dataset.themeId === this.settings.themePresetId;
+      chip.classList.toggle("selected", selected);
+      chip.setAttribute("aria-checked", String(selected));
+    });
+  }
+
+  private selectTheme(themeId: string): void {
+    this.settings = { ...this.settings, themePresetId: themeId };
+    this.syncColorInputs();
+    this.syncThemeChips();
+    this.callbacks.onSettingsChange(this.settings, "theme");
   }
 
   private bindEvents(): void {
@@ -93,9 +153,16 @@ export class Ui {
     this.seek.addEventListener("pointercancel", endSeeking);
     this.seek.addEventListener("change", endSeeking);
 
-    this.speed.addEventListener("input", () => {
-      this.settings = { ...this.settings, crossDurationSec: Number(this.speed.value) };
-      this.speedVal.textContent = `${this.settings.crossDurationSec.toFixed(1)}s`;
+    const onVolumeInput = (event: Event) => {
+      this.updateVolume(Number((event.target as HTMLInputElement).value));
+    };
+    this.volume.addEventListener("input", onVolumeInput);
+    this.settingsVolume.addEventListener("input", onVolumeInput);
+    this.muteBtn.addEventListener("click", () => this.toggleMute());
+
+    this.settingsSpeed.addEventListener("input", () => {
+      this.settings = { ...this.settings, crossDurationSec: Number(this.settingsSpeed.value) };
+      this.settingsSpeedVal.textContent = `${this.settings.crossDurationSec.toFixed(1)}s`;
       this.callbacks.onSettingsChange(this.settings, "scroll");
     });
 
@@ -111,10 +178,10 @@ export class Ui {
       this.callbacks.onSettingsChange(this.settings, "font");
     });
 
-    this.themeSelect.addEventListener("change", () => {
-      this.settings = { ...this.settings, themePresetId: this.themeSelect.value };
-      this.syncColorInputs();
-      this.callbacks.onSettingsChange(this.settings, "theme");
+    this.themeChips.addEventListener("click", (event) => {
+      const target = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-theme-id]");
+      if (!target || !this.themeChips.contains(target)) return;
+      this.selectTheme(target.dataset.themeId ?? CUSTOM_THEME_ID);
     });
 
     const onColorInput = () => {
@@ -124,13 +191,111 @@ export class Ui {
         customBackground: this.bgColor.value,
         customForeground: this.fgColor.value,
       };
-      this.themeSelect.value = CUSTOM_THEME_ID;
+      this.syncThemeChips();
       this.callbacks.onSettingsChange(this.settings, "theme");
     };
     this.bgColor.addEventListener("input", onColorInput);
     this.fgColor.addEventListener("input", onColorInput);
 
+    this.localeSelect.addEventListener("change", () => {
+      this.settings = { ...this.settings, locale: this.localeSelect.value as Locale };
+      this.applyLocale();
+      this.callbacks.onSettingsChange(this.settings, "locale");
+    });
+
+    this.resetBtn.addEventListener("click", () => {
+      this.settings = defaultSettings();
+      this.lastVolume = this.settings.volume > 0 ? this.settings.volume : 1;
+      this.syncControls();
+      this.applyLocale();
+      this.callbacks.onSettingsChange(this.settings, "reset");
+    });
+
+    this.settingsBtn.addEventListener("click", () => {
+      location.hash = "#/settings";
+    });
+    this.backBtn.addEventListener("click", () => {
+      location.hash = "#/";
+    });
     this.fullscreenBtn.addEventListener("click", () => this.callbacks.onToggleFullscreen());
+
+    // 左侧说明随右侧设置项悬停/聚焦切换
+    const rows = this.controls.querySelectorAll<HTMLElement>("[data-desc]");
+    rows.forEach((row) => {
+      const show = () => {
+        const desc = row.dataset.desc as MessageKey | undefined;
+        if (!desc) return;
+        this.activeDesc = desc;
+        this.activeDescTitle = (row.dataset.descTitle as MessageKey | undefined) ?? "descTitleIntro";
+        this.renderDesc();
+      };
+      row.addEventListener("mouseenter", show);
+      row.addEventListener("focusin", show);
+      row.addEventListener("mouseleave", () => this.resetDesc());
+      row.addEventListener("focusout", (event) => {
+        const next = event.relatedTarget as Node | null;
+        if (!next || !row.contains(next)) this.resetDesc();
+      });
+    });
+  }
+
+  private resetDesc(): void {
+    this.activeDescTitle = "descTitleIntro";
+    this.activeDesc = "descIntro";
+    this.renderDesc();
+  }
+
+  private renderDesc(): void {
+    this.settingsDescTitle.textContent = this.ts(this.activeDescTitle);
+    this.settingsDescText.textContent = this.ts(this.activeDesc);
+  }
+
+  private updateVolume(value: number): void {
+    const clamped = Math.min(Math.max(value, 0), 1);
+    if (clamped > 0) this.lastVolume = clamped;
+    this.settings = { ...this.settings, volume: clamped };
+    this.syncVolumeControls();
+    this.syncMuteButton();
+    this.callbacks.onSettingsChange(this.settings, "volume");
+  }
+
+  private toggleMute(): void {
+    if (this.settings.volume > 0) {
+      this.lastVolume = this.settings.volume;
+      this.updateVolume(0);
+    } else {
+      this.updateVolume(this.lastVolume > 0 ? this.lastVolume : 1);
+    }
+  }
+
+  private syncVolumeControls(): void {
+    const value = String(this.settings.volume);
+    this.volume.value = value;
+    this.settingsVolume.value = value;
+    const label = `${Math.round(this.settings.volume * 100)}%`;
+    this.volumeVal.textContent = label;
+    this.settingsVolumeVal.textContent = label;
+  }
+
+  private syncMuteButton(): void {
+    const muted = this.settings.volume <= 0;
+    this.muteBtn.classList.toggle("muted", muted);
+    this.muteBtn.setAttribute("aria-pressed", String(muted));
+    const label = this.t(muted ? "unmute" : "mute");
+    this.muteBtn.title = label;
+    this.muteBtn.setAttribute("aria-label", label);
+  }
+
+  private refreshPlayButton(): void {
+    const key: MessageKey = this.playingState ? "pause" : this.endedState ? "replay" : "play";
+    const label = this.t(key);
+    if (this.playBtn.textContent !== label) this.playBtn.textContent = label;
+  }
+
+  private refreshFullscreenButton(): void {
+    this.fullscreenBtn.textContent = this.t(
+      this.fullscreenActive ? "exitFullscreen" : "fullscreen",
+    );
   }
 
   private syncColorInputs(): void {
@@ -143,20 +308,37 @@ export class Ui {
     this.fgColor.value = colors.foreground.toLowerCase();
   }
 
+  private applyLocale(): void {
+    const humanLocale = this.settings.locale;
+    document.documentElement.lang = humanLocale === "zh" ? "zh-CN" : humanLocale;
+    applyTranslations(this.toolbar, humanLocale);
+    applyTranslations(this.settingsPage, humanLocale);
+    this.localeSelect.value = humanLocale;
+    this.rebuildThemeOptions();
+    this.syncMuteButton();
+    this.refreshPlayButton();
+    this.refreshFullscreenButton();
+    this.renderDesc();
+  }
+
   private syncControls(): void {
-    this.speed.value = String(this.settings.crossDurationSec);
-    this.speedVal.textContent = `${this.settings.crossDurationSec.toFixed(1)}s`;
+    this.settingsSpeed.value = String(this.settings.crossDurationSec);
+    this.settingsSpeedVal.textContent = `${this.settings.crossDurationSec.toFixed(1)}s`;
     this.fontScale.value = String(this.settings.fontScale);
     this.fontScaleVal.textContent = `${this.settings.fontScale.toFixed(2)}×`;
     this.weight.value = String(this.settings.fontWeight);
     this.weightVal.textContent = String(this.settings.fontWeight);
-    this.themeSelect.value = this.settings.themePresetId;
+    this.localeSelect.value = this.settings.locale;
+    this.syncVolumeControls();
     this.syncColorInputs();
+    this.syncThemeChips();
+    this.syncMuteButton();
   }
 
   updatePlayState(playing: boolean, ended: boolean): void {
-    const label = playing ? "暂停" : ended ? "重播" : "播放";
-    if (this.playBtn.textContent !== label) this.playBtn.textContent = label;
+    this.playingState = playing;
+    this.endedState = ended;
+    this.refreshPlayButton();
   }
 
   updateTime(currentSec: number, durationSec: number): void {
@@ -175,6 +357,7 @@ export class Ui {
   }
 
   setFullscreen(active: boolean): void {
-    this.fullscreenBtn.textContent = active ? "退出全屏" : "全屏";
+    this.fullscreenActive = active;
+    this.refreshFullscreenButton();
   }
 }

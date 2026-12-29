@@ -9,12 +9,34 @@ export interface PosPalette {
 
 export interface ThemePreset {
   id: string;
-  label: string;
   background: string;
   foreground: string;
+  source: "game" | "custom";
 }
 
 export const CUSTOM_THEME_ID = "custom";
+
+// 颜色设置专用的外兴语渲染文本（配合 Xingyu 字体 ss01/ss02 显示为外星字）
+export const ALIEN_THEME_LABELS: Record<string, string> = {
+  white: "white",
+  black: "black",
+  red2: "red2",
+  red: "red",
+  orange: "orange",
+  yellow: "yellow",
+  yellowgreen: "yellowgreen",
+  green: "green",
+  infrablue: "infrablue",
+  bw: "real white",
+  x: "x",
+  y: "y",
+  z: "z",
+  w: "w",
+  x5: "x5",
+  x6: "x6",
+  x7: "x7",
+  custom: "modify color",
+};
 
 // 词性配色参考 SyntaxTint：暗底/亮底两套，供后续按词性着色使用
 export const POS_PALETTES: { dark: PosPalette; light: PosPalette } = {
@@ -36,18 +58,25 @@ export const POS_PALETTES: { dark: PosPalette; light: PosPalette } = {
   },
 };
 
-// 游戏内置主题
+// 游戏内置主题（按游戏内顺序，red2 在 red 左侧）+ 纯黑白 + CustomColor 模组自定义颜色
 export const THEME_PRESETS: ThemePreset[] = [
-  { id: "white", label: "游戏 · white（默认）", background: "#000000", foreground: "#FFE6B3" },
-  { id: "bw", label: "纯黑白", background: "#000000", foreground: "#ffffff" },
-  { id: "black", label: "游戏 · black", background: "#FFE6B3", foreground: "#000000" },
-  { id: "red", label: "游戏 · red", background: "#FFE6B3", foreground: "#D90000" },
-  { id: "red2", label: "游戏 · red2", background: "#FFE6B3", foreground: "#000000" },
-  { id: "orange", label: "游戏 · orange", background: "#4D3300", foreground: "#FFB366" },
-  { id: "yellow", label: "游戏 · yellow", background: "#262600", foreground: "#FFD900" },
-  { id: "yellowgreen", label: "游戏 · yellowgreen", background: "#1A3300", foreground: "#66CC00" },
-  { id: "green", label: "游戏 · green", background: "#0D260D", foreground: "#33B333" },
-  { id: "infrablue", label: "游戏 · infrablue", background: "#1A1A33", foreground: "#4D4D99" },
+  { id: "white", background: "#000000", foreground: "#FFE6B3", source: "game" },
+  { id: "black", background: "#FFE6B3", foreground: "#000000", source: "game" },
+  { id: "red2", background: "#FFE6B3", foreground: "#000000", source: "game" },
+  { id: "red", background: "#FFE6B3", foreground: "#D90000", source: "game" },
+  { id: "orange", background: "#4D3300", foreground: "#FFB366", source: "game" },
+  { id: "yellow", background: "#262600", foreground: "#FFD900", source: "game" },
+  { id: "yellowgreen", background: "#1A3300", foreground: "#66CC00", source: "game" },
+  { id: "green", background: "#0D260D", foreground: "#33B333", source: "game" },
+  { id: "infrablue", background: "#1A1A33", foreground: "#4D4D99", source: "game" },
+  { id: "bw", background: "#000000", foreground: "#ffffff", source: "custom" },
+  { id: "x", background: "#202020", foreground: "#BED2E8", source: "custom" },
+  { id: "y", background: "#DDDDDD", foreground: "#000000", source: "custom" },
+  { id: "z", background: "#080080", foreground: "#FFFFFF", source: "custom" },
+  { id: "w", background: "#171717", foreground: "#FFC912", source: "custom" },
+  { id: "x5", background: "#005858", foreground: "#FFFFFF", source: "custom" },
+  { id: "x6", background: "#000000", foreground: "#00FF00", source: "custom" },
+  { id: "x7", background: "#000000", foreground: "#FF0000", source: "custom" },
 ];
 
 export function isValidHex(value: string): boolean {

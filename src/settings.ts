@@ -1,4 +1,5 @@
 import { CONFIG } from "./config";
+import { detectLocale, isLocale, type Locale } from "./i18n";
 import { CUSTOM_THEME_ID, isValidHex, THEME_PRESETS } from "./themes";
 
 export interface Settings {
@@ -8,6 +9,8 @@ export interface Settings {
   themePresetId: string;
   customBackground: string;
   customForeground: string;
+  volume: number;
+  locale: Locale;
 }
 
 export function defaultSettings(): Settings {
@@ -18,6 +21,8 @@ export function defaultSettings(): Settings {
     themePresetId: CONFIG.theme.defaultPresetId,
     customBackground: "#000000",
     customForeground: "#ffe6b3",
+    volume: 0.7,
+    locale: detectLocale(),
   };
 }
 
@@ -52,6 +57,11 @@ function sanitize(raw: Partial<Settings> | null): Settings {
       typeof raw.customForeground === "string" && isValidHex(raw.customForeground)
         ? raw.customForeground
         : defaults.customForeground,
+    volume:
+      typeof raw.volume === "number" && Number.isFinite(raw.volume)
+        ? clamp(raw.volume, 0, 1)
+        : defaults.volume,
+    locale: isLocale(raw.locale) ? raw.locale : defaults.locale,
   };
 }
 
