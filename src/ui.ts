@@ -45,6 +45,7 @@ export function formatTime(sec: number): string {
 export class Ui {
   private readonly toolbar = $<HTMLElement>("toolbar");
   private readonly settingsPage = $<HTMLElement>("settings-page");
+  private readonly settingsFooter = $<HTMLElement>("settings-footer");
   private readonly controls = $<HTMLDivElement>("settings-controls");
   private readonly playBtn = $<HTMLButtonElement>("play-btn");
   private readonly timeLabel = $<HTMLSpanElement>("time-label");
@@ -326,6 +327,23 @@ export class Ui {
         if (!next || !row.contains(next)) this.resetDesc();
       });
     });
+
+    this.settingsPage.addEventListener("scroll", () => this.updateSettingsScroll(), {
+      passive: true,
+    });
+    window.addEventListener("resize", () => this.updateSettingsScroll());
+  }
+
+  /** 计算越过原底部后的额外滚动距离，供左侧说明同步上移 */
+  private updateSettingsScroll(): void {
+    const page = this.settingsPage;
+    const footerTop =
+      this.settingsFooter.getBoundingClientRect().top -
+      page.getBoundingClientRect().top +
+      page.scrollTop;
+    const base = Math.max(0, footerTop - page.clientHeight);
+    const extra = Math.max(0, page.scrollTop - base);
+    page.style.setProperty("--settings-extra-scroll", `${extra}px`);
   }
 
   private resetDesc(): void {
