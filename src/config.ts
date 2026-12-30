@@ -57,6 +57,27 @@ export interface AppConfig {
   theme: {
     defaultPresetId: string;
   };
+  morse: {
+    /** 是否默认开启左右边缘的摩斯电码脉冲效果 */
+    defaultEnabled: boolean;
+    width: {
+      /** 竖条宽度相对视口高度的比例（1.45vh 与参考视频一致） */
+      vh: number;
+      /** 竖条最小宽度（像素），避免横屏手机等矮视口下过细 */
+      minPx: number;
+      /** 竖条最大宽度相对视口宽度的比例，避免竖屏窄屏下过粗 */
+      maxVw: number;
+    };
+    /** 竖条圆角半径相对宽度的比例 */
+    radiusRatio: number;
+    /** 脉冲关键帧切换相位，单位为 16 分音符格（A→B→C→D，end 后熄灭） */
+    phases: {
+      aToB: number;
+      bToC: number;
+      cToD: number;
+      end: number;
+    };
+  };
   ui: {
     persistSettings: boolean;
     storageKey: string;
@@ -130,6 +151,21 @@ export const CONFIG: AppConfig = {
   },
   theme: {
     defaultPresetId: "white",
+  },
+  morse: {
+    defaultEnabled: true,
+    width: {
+      vh: 1.45,
+      minPx: 5,
+      maxVw: 3.2,
+    },
+    radiusRatio: 0.45,
+    phases: {
+      aToB: 0.4,
+      bToC: 0.65,
+      cToD: 0.9,
+      end: 1.2,
+    },
   },
   ui: {
     persistSettings: true,

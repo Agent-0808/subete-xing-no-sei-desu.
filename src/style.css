@@ -1,6 +1,7 @@
 :root {
   --bg: #000000;
   --fg: #ffe6b3;
+  --accent: #ff0002;
   --font-scale: 1;
   --font-weight: 700;
   --human-space: 0.55em;
@@ -185,6 +186,56 @@ body {
 #stage[data-human="on"][data-show-human="on"] .original {
   /* 译文框底边在 token 底部下方 0.425em（1.075em + 0.5em - 1.15em），再留 0.1em 间距 */
   margin-top: calc((0.425 + 0.1) / var(--original-scale) * 1em);
+}
+
+/* ===== 左右边缘摩斯电码脉冲 ===== */
+.morse {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: none;
+  pointer-events: none;
+}
+
+#stage[data-morse="on"] .morse {
+  display: block;
+}
+
+.morse-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--morse-width);
+  color: var(--morse-color, var(--fg));
+}
+
+.morse-edge[data-side="left"] {
+  left: 0;
+}
+
+.morse-edge[data-side="right"] {
+  right: 0;
+}
+
+.morse-shape {
+  position: absolute;
+  inset: 0;
+  display: none;
+}
+
+.morse-edge[data-shape="A"] .morse-shape[data-shape="A"],
+.morse-edge[data-shape="B"] .morse-shape[data-shape="B"],
+.morse-edge[data-shape="C"] .morse-shape[data-shape="C"],
+.morse-edge[data-shape="D"] .morse-shape[data-shape="D"] {
+  display: block;
+}
+
+.morse-bar {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  background: currentColor;
+  border-radius: var(--morse-radius);
 }
 
 /* ===== 顶部控制条 ===== */

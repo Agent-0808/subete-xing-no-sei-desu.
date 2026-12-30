@@ -7,6 +7,7 @@ import { loadSettings, saveSettings, type Settings } from "./settings";
 import { applyTheme } from "./themes";
 import { buildTimeline, type Timeline, type TimelineWarning } from "./timeline";
 import { Stage } from "./stage";
+import { Morse } from "./morse";
 import { Player, type AudioStatus } from "./player";
 import { Ui } from "./ui";
 import {
@@ -64,6 +65,11 @@ function applyHumanVisibility(stage: HTMLElement, settings: Settings): void {
 function applyPosColoring(stage: HTMLElement, settings: Settings): void {
   if (settings.posColoring) stage.dataset.posColoring = "on";
   else delete stage.dataset.posColoring;
+}
+
+function applyMorse(stage: HTMLElement, settings: Settings): void {
+  if (settings.morse) stage.dataset.morse = "on";
+  else delete stage.dataset.morse;
 }
 
 function saveErrorKey(code: SaveErrorCode): MessageKey {
@@ -180,10 +186,13 @@ async function main(): Promise<void> {
   applyOriginalVisibility(stageRoot, settings);
   applyHumanVisibility(stageRoot, settings);
   applyPosColoring(stageRoot, settings);
+  applyMorse(stageRoot, settings);
   stage.setTimeline(timeline);
+  const morse = new Morse(stageRoot);
   let saveDict: SaveDict | null = loadStoredDict();
   stage.setDictionary(saveDict);
   stage.renderAt(0);
+  morse.renderAt(0);
 
   const player = new Player({ onStatusChange: handleAudioStatus });
   player.setVolume(settings.volume);
@@ -254,6 +263,9 @@ async function main(): Promise<void> {
         if (changed === "posColoring" || changed === "reset") {
           applyPosColoring(stageRoot, settings);
         }
+        if (changed === "morse" || changed === "reset") {
+          applyMorse(stageRoot, settings);
+        }
         if (changed === "theme" || changed === "reset") {
           applyTheme(settings.themePresetId, settings.customBackground, settings.customForeground);
         }
@@ -308,6 +320,7 @@ async function main(): Promise<void> {
   function renderNow(): void {
     const time = player.currentTime;
     stage.renderAt(time);
+    morse.renderAt(time);
     ui.updateTime(time, player.duration);
     ui.updatePlayState(player.isPlaying, !player.isPlaying && time >= player.duration - 0.05);
   }

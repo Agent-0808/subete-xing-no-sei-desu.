@@ -10,6 +10,7 @@ export interface Settings {
   showOriginal: boolean;
   showHuman: boolean;
   posColoring: boolean;
+  morse: boolean;
   themePresetId: string;
   customBackground: string;
   customForeground: string;
@@ -26,6 +27,7 @@ export function defaultSettings(): Settings {
     showOriginal: CONFIG.ui.defaultShowOriginal,
     showHuman: CONFIG.ui.defaultShowHuman,
     posColoring: CONFIG.ui.defaultPosColoring,
+    morse: CONFIG.morse.defaultEnabled,
     themePresetId: CONFIG.theme.defaultPresetId,
     customBackground: "#000000",
     customForeground: "#ffe6b3",
@@ -60,6 +62,7 @@ function sanitize(raw: Partial<Settings> | null): Settings {
     showOriginal: typeof raw.showOriginal === "boolean" ? raw.showOriginal : defaults.showOriginal,
     showHuman: typeof raw.showHuman === "boolean" ? raw.showHuman : defaults.showHuman,
     posColoring: typeof raw.posColoring === "boolean" ? raw.posColoring : defaults.posColoring,
+    morse: typeof raw.morse === "boolean" ? raw.morse : defaults.morse,
     themePresetId:
       typeof raw.themePresetId === "string" && presetIds.has(raw.themePresetId)
         ? raw.themePresetId

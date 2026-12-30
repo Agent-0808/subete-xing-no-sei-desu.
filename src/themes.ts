@@ -94,6 +94,38 @@ function hexLuminance(hex: string): number {
   return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
 }
 
+// 摩斯电码右侧脉冲的强调色，默认沿用参考视频的红色
+const ACCENT_RED = "#ff0002";
+
+function hexToHsl(hex: string): { h: number; s: number; l: number } | null {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!match) return null;
+  const value = parseInt(match[1], 16);
+  const r = ((value >> 16) & 255) / 255;
+  const g = ((value >> 8) & 255) / 255;
+  const b = (value & 255) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const delta = max - min;
+  if (delta === 0) return { h: 0, s: 0, l };
+  const s = delta / (1 - Math.abs(2 * l - 1));
+  let h: number;
+  if (max === r) h = ((g - b) / delta) % 6;
+  else if (max === g) h = (b - r) / delta + 2;
+  else h = (r - g) / delta + 4;
+  h *= 60;
+  if (h < 0) h += 360;
+  return { h, s, l };
+}
+
+/** 文字色本身偏红时（如 red、x7 主题），强调色需换成蓝色，避免与左侧文字色脉冲难以区分 */
+function isRedLike(hex: string): boolean {
+  const hsl = hexToHsl(hex);
+  if (!hsl || hsl.s < 0.5) return false;
+  return hsl.h <= 15 || hsl.h >= 345;
+}
+
 export function resolveThemeColors(
   presetId: string,
   customBackground: string,
@@ -115,4 +147,6 @@ export function applyTheme(presetId: string, customBackground: string, customFor
   for (const [wordtype, color] of Object.entries(palette)) {
     root.style.setProperty(`--pos-${wordtype}`, color);
   }
+  // 强调色：默认红色，红色系文字主题下改用蓝色（与词性调色板的 noun 同值）
+  root.style.setProperty("--accent", isRedLike(foreground) ? palette.noun : ACCENT_RED);
 }

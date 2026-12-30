@@ -1,0 +1,15 @@
+{
+  "stanza1": [
+    { "side": "left", "startSec": 69.9, "text": "どうしていなくなってしまったの" },
+    { "side": "right", "startSec": 80.233, "text": "それはきかないで" },
+    { "side": "left", "startSec": 86.833, "text": "わすれないで" },
+    { "side": "right", "startSec": 91.967, "text": "わすれてください" }
+  ],
+  "stanza2": {
+    "startSec": 135.367,
+    "loops": 9,
+    "loopCells": 48,
+    "left": "とくにいみなし",
+    "right": "ごめんなさい"
+  }
+}

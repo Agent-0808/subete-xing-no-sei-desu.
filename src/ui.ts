@@ -14,6 +14,7 @@ export type SettingsChangeKind =
   | "original"
   | "human"
   | "posColoring"
+  | "morse"
   | "theme"
   | "volume"
   | "locale"
@@ -69,6 +70,7 @@ export class Ui {
   private readonly showOriginal = $<HTMLInputElement>("show-original");
   private readonly showHuman = $<HTMLInputElement>("show-human");
   private readonly posColoring = $<HTMLInputElement>("pos-coloring");
+  private readonly morse = $<HTMLInputElement>("show-morse");
   private readonly saveGroup = $<HTMLElement>("save-group");
   private readonly saveImportBtn = $<HTMLButtonElement>("save-import-btn");
   private readonly saveFile = $<HTMLInputElement>("save-file");
@@ -227,6 +229,11 @@ export class Ui {
     this.posColoring.addEventListener("change", () => {
       this.settings = { ...this.settings, posColoring: this.posColoring.checked };
       this.callbacks.onSettingsChange(this.settings, "posColoring");
+    });
+
+    this.morse.addEventListener("change", () => {
+      this.settings = { ...this.settings, morse: this.morse.checked };
+      this.callbacks.onSettingsChange(this.settings, "morse");
     });
 
     this.saveImportBtn.addEventListener("click", () => this.saveFile.click());
@@ -548,6 +555,7 @@ export class Ui {
     this.showOriginal.checked = this.settings.showOriginal;
     this.showHuman.checked = this.settings.showHuman;
     this.posColoring.checked = this.settings.posColoring;
+    this.morse.checked = this.settings.morse;
     this.weight.value = String(this.settings.fontWeight);
     this.weightVal.textContent = String(this.settings.fontWeight);
     this.localeSelect.value = this.settings.locale;
